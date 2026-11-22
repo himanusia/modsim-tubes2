@@ -1,0 +1,385 @@
+;; =====================================================================
+;;  MURMURATION OF STARLINGS  —  Agent-Based Model
+;;  Tugas Besar II  —  Pemodelan dan Simulasi
+;;  Ahmad Ibrahim
+;; ---------------------------------------------------------------------
+;;  Fenomena acuan: video "Birds Swarm" (edunex, TUBES-2) — ribuan
+;;  burung bergerak sebagai satu kawanan koheren tanpa pemimpin,
+;;  memecah lalu menyatu kembali sebelum hinggap di roost.
+;;
+;;  Setiap burung hanya punya informasi lokal. Perilaku global
+;;  (kawanan koheren, gelombang belok, flash expansion saat diserang)
+;;  muncul dari tiga aturan lokal Reynolds (1987):
+;;     separation — menjauh dari tetangga yang terlalu dekat
+;;     alignment  — menyelaraskan arah terbang dengan tetangga
+;;     cohesion   — menuju pusat massa tetangga
+;;  Ditambah tarikan lembut ke roost agar kawanan berputar di satu
+;;  titik, seperti bintang sungguhan sebelum tidur.
+;;
+;;  Dua mode lingkungan (switch TOPOLOGICAL-NEIGHBORS?):
+;;     OFF — "metric"      : tetangga = semua burung dalam VISION-RADIUS
+;;     ON  — "topological" : tetangga = TOPOLOGICAL-K burung terdekat
+;;  Mode kedua mengikuti temuan Ballerini et al. (2008): bintang
+;;  berinteraksi dengan ~6-7 tetangga terdekat, bukan dengan semua
+;;  burung dalam radius tertentu.
+;;
+;;  Referensi:
+;;    Reynolds (1987) SIGGRAPH, "Flocks, Herds, and Schools"
+;;    Ballerini et al. (2008) PNAS 105(4), "Interaction ruling animal
+;;      collective behavior depends on topological rather than metric
+;;      distance"
+;;    Cavagna et al. (2010) PNAS 107(26), "Scale-free correlations in
+;;      starling flocks"
+;; =====================================================================
+
+globals [
+  order-parameter        ;; polarisasi kawanan: |rata-rata vektor arah|, 0..1
+  mean-nnd               ;; rata-rata jarak ke tetangga terdekat
+  radius-gyr             ;; radius girasi kawanan (ukuran sebaran)
+  mean-dist-roost        ;; rata-rata jarak burung ke roost
+  mean-neighbors         ;; rata-rata jumlah tetangga dalam radius pandang
+  local-order            ;; polarisasi lokal: rata-rata koherensi tiap lingkungan tetangga
+  spatial-order          ;; koherensi spasial: keseragaman arah burung dalam radius pandang
+  min-pred-dist          ;; jarak burung terdekat ke predator
+  caught                 ;; jumlah burung yang tertangkap predator
+  roost-x                ;; koordinat roost
+  roost-y
+]
+
+breed [birds bird]
+breed [falcons falcon]
+
+;; ---------------------------------------------------------------------
+;; SETUP
+;; ---------------------------------------------------------------------
+to setup
+  clear-all
+  ;; langit senja: latar abu-biru tua supaya siluet burung terlihat.
+  ;; diwarnai SEBELUM random-seed supaya urutan bilangan acak tidak bergeser
+  ask patches [ set pcolor 4.5 ]
+  random-seed run-seed
+  set roost-x 0
+  set roost-y 0
+  set caught 0
+  set min-pred-dist 0
+  create-birds population [
+    set shape "airplane"
+    set color white
+    set size 0.85
+    ;; sebar di sekitar roost, bukan di seluruh dunia
+    setxy (random-float 40 - 20) (random-float 40 - 20)
+    set heading random 360
+  ]
+  if predator? [
+    create-falcons 1 [
+      set shape "default"
+      set color red
+      set size 3
+      setxy 45 45
+      set heading 225
+    ]
+  ]
+  reset-ticks
+  update-stats
+end
+
+;; ---------------------------------------------------------------------
+;; GO
+;; ---------------------------------------------------------------------
+to go
+  if not any? birds [ stop ]
+  ask birds [ flock ]
+  if predator? [ ask falcons [ hunt ] ]
+  tick
+  update-stats
+end
+
+;; ---------------------------------------------------------------------
+;; ATURAN LOKAL SATU BURUNG
+;; ---------------------------------------------------------------------
+to flock
+  let nbhd neighbors-of-bird
+
+  ;; alignment: rata-rata vektor arah tetangga
+  let ali-x 0
+  let ali-y 0
+  ;; cohesion: vektor menuju pusat massa tetangga
+  let coh-x 0
+  let coh-y 0
+  ;; separation: vektor menjauh dari tetangga yang terlalu dekat
+  let sep-x 0
+  let sep-y 0
+  let sep-mag 0      ;; seberapa padat tetangga terdekat (0 = tidak ada yang terlalu dekat)
+
+  if any? nbhd [
+    set ali-x sum [sin heading] of nbhd
+    set ali-y sum [cos heading] of nbhd
+
+    let cx mean [xcor] of nbhd
+    let cy mean [ycor] of nbhd
+    set coh-x cx - xcor
+    set coh-y cy - ycor
+
+    let close-nbhd nbhd with [distance myself < separation-radius]
+    if any? close-nbhd [
+      set sep-x sum [ (([xcor] of myself) - xcor) / (max list 0.04 ((distance myself) ^ 2)) ] of close-nbhd
+      set sep-y sum [ (([ycor] of myself) - ycor) / (max list 0.04 ((distance myself) ^ 2)) ] of close-nbhd
+      ;; besar gaya pisah tumbuh saat tetangga makin rapat, supaya kawanan
+      ;; tidak pernah mengempis jadi satu titik
+      set sep-mag (sum [ (separation-radius - distance myself) / separation-radius ] of close-nbhd) / (count close-nbhd)
+    ]
+  ]
+
+  let ali unit-vector ali-x ali-y
+  let coh unit-vector coh-x coh-y
+  let sep unit-vector sep-x sep-y
+
+  ;; tarikan ke roost, makin kuat makin jauh
+  let dr sqrt ((roost-x - xcor) ^ 2 + (roost-y - ycor) ^ 2)
+  let roost-pull unit-vector (roost-x - xcor) (roost-y - ycor)
+  let w-roost weight-roost * (1 + max list 0 ((dr - 25) / 10))
+  if dr > 42 [ set w-roost 4 ]   ;; pagar lunak: jangan sampai keluar dunia
+
+  ;; vektor hasil: jumlah berbobot dari empat kecenderungan
+  let sep-skala (1 + 2 * sep-mag)   ;; selalu ada gaya pisah, menguat saat padat
+  let vx (weight-separation * sep-skala * item 0 sep) +
+         (weight-alignment  * item 0 ali) +
+         (weight-cohesion   * item 0 coh) +
+         (w-roost           * item 0 roost-pull)
+  let vy (weight-separation * sep-skala * item 1 sep) +
+         (weight-alignment  * item 1 ali) +
+         (weight-cohesion   * item 1 coh) +
+         (w-roost           * item 1 roost-pull)
+
+  ;; respons terhadap predator: menjauh sekuat tenaga
+  if predator? [
+    let menace one-of falcons
+    if menace != nobody [
+      let df distance menace
+      if df < fear-radius [
+        let away unit-vector (xcor - [xcor] of menace) (ycor - [ycor] of menace)
+        let panik (fear-radius - df) / fear-radius
+        set vx vx + weight-fear * item 0 away * panik
+        set vy vy + weight-fear * item 1 away * panik
+        ;; cohesion dilemahkan saat panik -> kawanan memecah (flash expansion)
+        set vx vx - 0.5 * weight-cohesion * item 0 coh
+        set vy vy - 0.5 * weight-cohesion * item 1 coh
+      ]
+    ]
+  ]
+
+  ;; ubah vektor jadi heading, dengan batas kecepatan belok
+  if (vx * vx + vy * vy) > 0 [
+    let target atan vx vy
+    let delta subtract-headings target heading
+    ifelse abs delta > max-turn [
+      set heading heading + (ifelse-value delta > 0 [1] [-1]) * max-turn
+    ] [
+      set heading heading + delta
+    ]
+  ]
+
+  ;; derau persepsi/motorik + maju
+  set heading heading + (random-float (2 * noise-deg) - noise-deg)
+  fd speed-birds
+end
+
+;; ---------------------------------------------------------------------
+;; PREDATOR
+;; ---------------------------------------------------------------------
+to hunt
+  let prey min-one-of birds [distance myself]
+  if prey != nobody [
+    face prey
+    fd falcon-speed
+    if distance prey < catch-radius [
+      set caught caught + 1
+      ask prey [ die ]
+    ]
+  ]
+end
+
+;; ---------------------------------------------------------------------
+;; TETANGGA: metrik (radius) atau topologis (k terdekat)
+;; ---------------------------------------------------------------------
+to-report neighbors-of-bird
+  ifelse not topological-neighbors? [
+    report other birds in-radius vision-radius
+  ] [
+    ;; topological: k tetangga terdekat; cutoff INTERACTION-RADIUS hanya
+    ;; dipakai untuk mempercepat pencarian, bukan sebagai definisi
+    let cand other birds in-radius interaction-radius
+    ;; min-n-of menuntut k <= jumlah kandidat, jadi k dibatasi dulu
+    ifelse any? cand [
+      report min-n-of (min list topological-k (count cand)) cand [distance myself]
+    ] [
+      report no-turtles
+    ]
+  ]
+end
+
+;; ---------------------------------------------------------------------
+;; STATISTIK KAWANAN (dihitung tiap tick)
+;; ---------------------------------------------------------------------
+to update-stats
+  ifelse any? birds [
+    let n count birds
+    let sx sum [sin heading] of birds
+    let sy sum [cos heading] of birds
+    set order-parameter sqrt (sx * sx + sy * sy) / n
+    let cx mean [xcor] of birds
+    let cy mean [ycor] of birds
+    set radius-gyr sqrt (mean [ (xcor - cx) ^ 2 + (ycor - cy) ^ 2 ] of birds)
+    set mean-dist-roost mean [ sqrt ((xcor - roost-x) ^ 2 + (ycor - roost-y) ^ 2) ] of birds
+    ;; dua metrik ini O(n^2); cukup diperbarui tiap 5 tick agar model tetap cepat
+    ;; metrik lingkungan berbiaya O(n^2); sampel tiap 5 tick sudah cukup
+    if ticks mod 5 = 0 [
+      set mean-nnd mean [ nearest-neighbor-distance ] of birds
+      set mean-neighbors mean [ count other birds in-radius vision-radius ] of birds
+      set local-order mean [ local-polarisasi ] of birds
+      set spatial-order mean [ spatial-polarisasi ] of birds
+    ]
+    ifelse predator? [
+      let menace one-of falcons
+      ifelse menace = nobody [ set min-pred-dist 0 ] [
+        set min-pred-dist min [ distance menace ] of birds
+      ]
+    ] [
+      set min-pred-dist 0
+    ]
+  ] [
+    set order-parameter 0
+    set mean-nnd 0
+    set radius-gyr 0
+    set mean-dist-roost 0
+    set mean-neighbors 0
+    set local-order 0
+    set spatial-order 0
+    set min-pred-dist 0
+  ]
+end
+
+to-report local-polarisasi
+  ;; seberapa searah burung ini dengan lingkungan tetangganya sendiri
+  let nb neighbors-of-bird
+  ifelse any? nb [
+    let sx sum [sin heading] of nb
+    let sy sum [cos heading] of nb
+    report sqrt (sx * sx + sy * sy) / (count nb)
+  ] [
+    report 0
+  ]
+end
+
+to-report spatial-polarisasi
+  ;; seberapa searah burung ini dengan burung-burung di sekitarnya (radius tetap),
+  ;; tidak bergantung pada aturan interaksi yang dipakai
+  let nb other birds in-radius vision-radius
+  ifelse any? nb [
+    let sx sum [sin heading] of nb
+    let sy sum [cos heading] of nb
+    report sqrt (sx * sx + sy * sy) / (count nb)
+  ] [
+    report 0
+  ]
+end
+
+to-report nearest-neighbor-distance
+  let others other birds
+  ifelse any? others [
+    report min [distance myself] of others
+  ] [
+    report 0
+  ]
+end
+
+;; ---------------------------------------------------------------------
+;; UTILITAS VEKTOR
+;; ---------------------------------------------------------------------
+to-report unit-vector [ax ay]
+  let m sqrt (ax * ax + ay * ay)
+  ifelse m > 0 [
+    report list (ax / m) (ay / m)
+  ] [
+    report list 0 0
+  ]
+end
+
+;; ---------------------------------------------------------------------
+;; REKAM JEJAK UNTUK VIDEO DEMO
+;; ---------------------------------------------------------------------
+to start-trace [ nama-file ]
+  file-open nama-file
+  file-print "tick,x,y,heading,jenis"
+end
+
+to trace-tick
+  ask birds [ file-print (word ticks "," xcor "," ycor "," heading ",burung") ]
+  if predator? [
+    ask falcons [ file-print (word ticks "," xcor "," ycor "," heading ",elang") ]
+  ]
+end
+
+to stop-trace
+  file-close
+end
+
+;; =====================================================================
+;; PROSEDUR SETUP KHUSUS VERIFIKASI
+;; (dipakai eksperimen V1-V3; posisi agen dibuat deterministik agar
+;;  perilaku aturan tunggal dapat diuji terpisah)
+;; =====================================================================
+to setup-uji-satu-burung
+  clear-all
+  random-seed run-seed
+  set roost-x 0
+  set roost-y 0
+  set caught 0
+  set min-pred-dist 0
+  create-birds 1 [
+    set shape "airplane"
+    set color white
+    set size 0.85
+    setxy -10 0
+    set heading 90
+  ]
+  reset-ticks
+  update-stats
+end
+
+to setup-uji-dua-dekat
+  clear-all
+  random-seed run-seed
+  set roost-x 0
+  set roost-y 0
+  set caught 0
+  set min-pred-dist 0
+  create-birds 2 [
+    set shape "airplane"
+    set color white
+    set size 0.85
+    set heading 0
+  ]
+  ask bird 0 [ setxy 0 0 ]
+  ask bird 1 [ setxy 0.8 0 ]
+  reset-ticks
+  update-stats
+end
+
+to setup-uji-dua-sejajar
+  clear-all
+  random-seed run-seed
+  set roost-x 0
+  set roost-y 0
+  set caught 0
+  set min-pred-dist 0
+  create-birds 2 [
+    set shape "airplane"
+    set color white
+    set size 0.85
+  ]
+  ask bird 0 [ setxy 0 -2 set heading 90 ]
+  ask bird 1 [ setxy 0 2 set heading 120 ]
+  reset-ticks
+  update-stats
+end

@@ -1,0 +1,10 @@
+.venv/
+out/jejak*.csv
+out/cek*.nlogo
+out/cek*.csv
+out/08-demo.csv
+demoA.nlogo
+demoB.nlogo
+*.pyc
+__pycache__/
+.DS_Store

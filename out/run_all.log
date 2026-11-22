@@ -1,0 +1,17 @@
+== 01 baseline -> out/01-baseline.csv
+   baris:     4017
+== 02 sweep-k-topologis -> out/02-sweep-k.csv
+   baris:      157
+== 03 sweep-derau -> out/03-sweep-noise.csv
+   baris:      117
+== 04 sweep-bobot-alignment -> out/04-sweep-alignment.csv
+   baris:      137
+== 05 sweep-populasi -> out/05-sweep-populasi.csv
+   baris:       43
+== 06 sweep-radius-pandang -> out/06-sweep-radius.csv
+   baris:       61
+== 07 predator -> out/07-predator.csv
+   baris:       43
+== 08 demo jejak -> out/08-demo.csv
+   baris:      428
+SELESAI

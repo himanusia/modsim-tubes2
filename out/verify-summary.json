@@ -1,0 +1,32 @@
+[
+  {
+    "uji": "V1",
+    "lulus": true,
+    "pesan": "arah berubah 0.0000°, ordinat berubah 0.0000 (seharusnya 0)"
+  },
+  {
+    "uji": "V2",
+    "lulus": true,
+    "pesan": "NND 0.80 -> 48.99 patch (separation-radius 3)"
+  },
+  {
+    "uji": "V3",
+    "lulus": true,
+    "pesan": "beda arah 30.0° -> 0.0° (seharusnya menyusut ke 0)"
+  },
+  {
+    "uji": "V4",
+    "lulus": true,
+    "pesan": "jumlah burung 300 (populasi 300)"
+  },
+  {
+    "uji": "V5",
+    "lulus": true,
+    "pesan": "tertangkap 29, sisa 21 dari 50"
+  },
+  {
+    "uji": "V6",
+    "lulus": true,
+    "pesan": "0 sel NaN pada seluruh keluaran eksperimen"
+  }
+]

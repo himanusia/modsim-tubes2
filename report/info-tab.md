@@ -1,0 +1,130 @@
+## APA INI?
+
+Model ini adalah simulasi berbasis agen (agent-based simulation, ABS) untuk
+fenomena *murmuration*: ribuan burung bintang (starling) yang terbang
+sebagai satu kawanan koheren, berputar di atas tempat tidur (roost),
+memecah, lalu menyatu kembali — seperti pada video acuan Tugas Besar II.
+
+Tidak ada pemimpin dan tidak ada cetak biru global. Setiap burung hanya
+melihat beberapa tetangga di sekitarnya dan mengikuti tiga aturan lokal
+sederhana. Kawanan yang rapi, gelombang belokan, dan ledakan penyebaran
+saat diserang elang adalah **perilaku emergent**: akibat dari interaksi
+lokal, bukan dari instruksi terpusat.
+
+## BAGAIMANA CARA KERJANYA
+
+Setiap tick, tiap burung menghitung vektor kemudi dari tetangganya:
+
+- **Separation** — menjauh dari tetangga yang jaraknya kurang dari
+  `SEPARATION-RADIUS`, dengan bobot `WEIGHT-SEPARATION`. Gaya menjauh
+  dibagi kuadrat jarak supaya burung yang hampir bertabrakan didorong
+  paling kuat.
+- **Alignment** — menyelaraskan arah dengan rata-rata vektor arah
+  tetangga, bobot `WEIGHT-ALIGNMENT`.
+- **Cohesion** — menuju pusat massa tetangga, bobot `WEIGHT-COHESION`.
+- **Roost** — tarikan lembut ke titik (0,0), bobot `WEIGHT-ROOST`, yang
+  makin kuat bila burung makin jauh. Ini yang membuat kawanan berputar
+  di satu tempat seperti burung sungguhan sebelum tidur.
+
+Keempat vektor dijumlahkan dengan bobotnya, hasilnya diubah menjadi arah
+terbang. Perubahan arah dibatasi `MAX-TURN` derajat per tick supaya
+lintasan melengkung halus (bukan patah-patah), lalu ditambah derau acak
+`NOISE-DEG` derajat sebagai ketidaksempurnaan persepsi dan motorik burung.
+
+**Dua mode lingkungan** (switch `TOPOLOGICAL-NEIGHBORS?`):
+
+- `OFF` (metrik): tetangga = semua burung dalam radius `VISION-RADIUS`.
+  Ini aturan boids klasik Reynolds (1987).
+- `ON` (topologis): tetangga = `TOPOLOGICAL-K` burung terdekat, berapa pun
+  jaraknya. Ini mengikuti temuan Ballerini et al. (2008) bahwa bintang
+  berinteraksi dengan sekitar 6–7 tetangga terdekat, bukan dengan semua
+  burung dalam radius tertentu. `INTERACTION-RADIUS` hanya dipakai sebagai
+  batas pencarian agar model tetap cepat.
+
+**Predator** (switch `PREDATOR?`): satu elang mengejar burung terdekat.
+Burung dalam `FEAR-RADIUS` menambahkan vektor menjauh dengan bobot
+`WEIGHT-FEAR` dan sekaligus melemahkan cohesion, sehingga kawanan memecah
+sesaat (*flash expansion*) lalu menyatu kembali — pola yang terlihat pada
+rekaman murmuration yang diserang raptor.
+
+## CARA MENGGUNAKAN
+
+1. Tekan **SETUP**, lalu **GO** (tombol GO berjalan terus).
+2. Atur `POPULATION` (jumlah burung) dan slider bobot untuk melihat
+   perubahan perilaku. `RUN-SEED` membuat hasil dapat diulang persis.
+3. Nyalakan `TOPOLOGICAL-NEIGHBORS?` untuk membandingkan aturan topologis
+   dengan aturan metrik; nyalakan `PREDATOR?` untuk melihat reaksi
+   kawanan terhadap elang.
+4. Panel kanan menampilkan polarisasi kawanan dan radius girasi. Nilai
+   polarisasi 1 berarti semua burung terbang ke arah yang sama, 0 berarti
+   arahnya acak.
+5. Sembilan eksperimen BehaviorSpace sudah tersimpan di tab Tools →
+   BehaviorSpace: "01 baseline" sampai "08 demo jejak", ditambah uji
+   verifikasi "V1"–"V5".
+6. Untuk merekam jejak bagi video demo, jalankan di Command Center:
+
+   ```
+   start-trace "out/jejak.csv"
+   repeat 400 [ go trace-tick ]
+   stop-trace
+   ```
+
+## YANG PERLU DIPERHATIKAN
+
+- Polarisasi naik cepat dari ~0 ke ~0.9 dalam 40 tick pertama: kawanan
+  mengatur diri sendiri tanpa pemimpin.
+- Kawanan berputar mengelilingi roost; bentuknya terus berubah tapi
+  koherensinya bertahan.
+- Dengan aturan topologis, polarisasi sudah tinggi pada `TOPOLOGICAL-K`
+  sekitar 6–7 dan tidak berubah banyak bila kawanan dirapatkan atau
+  direnggangkan. Dengan aturan metrik, hasilnya sangat bergantung pada
+  kerapatan kawanan.
+- Saat `PREDATOR?` menyala, kawanan membuka lubang di sekitar elang
+  (flash expansion) lalu menutup lagi.
+
+## YANG BISA DICOBA
+
+- Bandingkan `TOPOLOGICAL-K` = 1, 3, 7, 12: kapan kawanan mulai koheren?
+- Naikkan `NOISE-DEG` sedikit demi sedikit sampai kawanan pecah — cari
+  nilai kritis ketika polarisasi jatuh.
+- Set `WEIGHT-ALIGNMENT` = 0: cohesion dan separation saja tidak cukup
+  menghasilkan kawanan yang bergerak searah.
+- Ubah `POPULATION` dari 50 ke 1000: apakah polarisasi berubah? Apakah
+  radius kawanan berubah?
+- Nyalakan predator dan amati `CAUGHT`: apakah kawanan besar lebih sulit
+  ditangkap (confusion effect)?
+
+## FITUR NETLOGO YANG DIPAKAI
+
+- `sort-on [distance myself]` untuk lingkungan topologis (k tetangga
+  terdekat).
+- `unit-vector` buatan sendiri untuk operasi vektor, karena NetLogo tidak
+  punya tipe vektor bawaan.
+- `subtract-headings` + `MAX-TURN` untuk membatasi laju belok.
+- BehaviorSpace dengan `--setup-file`/`--experiment` dijalankan headless
+  lewat `netlogo-headless.sh`, lalu diolah dengan Python (pandas,
+  matplotlib).
+- `file-open`/`file-print` untuk merekam jejak posisi burung menjadi CSV
+  yang dipakai membuat video demo.
+
+## MODEL TERKAIT
+
+- Flocking (Models Library, Biology) — model boids klasik; model ini
+  menambahkan roost, predator, dan lingkungan topologis.
+- Wolf Sheep Predation — contoh perilaku emergent predator–mangsa.
+- Ants — contoh agen dengan aturan lokal sederhana.
+
+## KREDIT DAN REFERENSI
+
+Model dan laporan disusun oleh Ahmad Ibrahim untuk Tugas Besar II
+Pemodelan dan Simulasi.
+
+- Reynolds, C. W. (1987). Flocks, herds and schools: A distributed
+  behavioral model. *SIGGRAPH '87*, 25–34.
+- Ballerini, M., et al. (2008). Interaction ruling animal collective
+  behavior depends on topological rather than metric distance: Evidence
+  from a field study. *PNAS*, 105(4), 1232–1237.
+- Cavagna, A., et al. (2010). Scale-free correlations in starling flocks.
+  *PNAS*, 107(26), 11865–11870.
+- Wilensky, U. (1999). NetLogo Flocking model. Center for Connected
+  Learning, Northwestern University.
