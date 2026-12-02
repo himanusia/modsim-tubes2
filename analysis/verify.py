@@ -61,7 +61,7 @@ df = jalankan(UJI["V2"], OUT / "verify-v2.csv")
 nnd = df["mean-nnd"]
 periksa("V2", bool(nnd.iloc[-1] > nnd.iloc[0] and nnd.iloc[-1] >= 2.5),
         f"NND {nnd.iloc[0]:.2f} -> {nnd.iloc[-1]:.2f} patch "
-        f"(separation-radius 3)")
+        f"(separation-radius 2,5)")
 
 # ---------------- V3: dua burung menyelaraskan arah ----------------
 df = jalankan(UJI["V3"], OUT / "verify-v3.csv")

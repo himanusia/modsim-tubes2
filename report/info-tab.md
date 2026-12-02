@@ -16,9 +16,11 @@ lokal, bukan dari instruksi terpusat.
 Setiap tick, tiap burung menghitung vektor kemudi dari tetangganya:
 
 - **Separation** — menjauh dari tetangga yang jaraknya kurang dari
-  `SEPARATION-RADIUS`, dengan bobot `WEIGHT-SEPARATION`. Gaya menjauh
-  dibagi kuadrat jarak supaya burung yang hampir bertabrakan didorong
-  paling kuat.
+  `SEPARATION-RADIUS`, dengan bobot `WEIGHT-SEPARATION`. Arah menjauh
+  ditimbang dengan 1/jarak² supaya tetangga yang paling dekat paling
+  menentukan arah, dan besarnya dikalikan 1–3 sesuai seberapa rapat
+  tetangga dalam radius itu. Bila tidak ada tetangga sedekat itu, gaya
+  pisah nol.
 - **Alignment** — menyelaraskan arah dengan rata-rata vektor arah
   tetangga, bobot `WEIGHT-ALIGNMENT`.
 - **Cohesion** — menuju pusat massa tetangga, bobot `WEIGHT-COHESION`.
@@ -55,12 +57,17 @@ rekaman murmuration yang diserang raptor.
 3. Nyalakan `TOPOLOGICAL-NEIGHBORS?` untuk membandingkan aturan topologis
    dengan aturan metrik; nyalakan `PREDATOR?` untuk melihat reaksi
    kawanan terhadap elang.
-4. Panel kanan menampilkan polarisasi kawanan dan radius girasi. Nilai
-   polarisasi 1 berarti semua burung terbang ke arah yang sama, 0 berarti
-   arahnya acak.
-5. Sembilan eksperimen BehaviorSpace sudah tersimpan di tab Tools →
-   BehaviorSpace: "01 baseline" sampai "08 demo jejak", ditambah uji
-   verifikasi "V1"–"V5".
+4. Plot di bawah dunia menampilkan polarisasi global kawanan dan radius
+   girasi. Nilai polarisasi 1 berarti semua burung terbang ke arah yang
+   sama, 0 berarti arahnya acak. Karena kawanan berputar mengelilingi roost
+   (vorteks), polarisasi global wajar bernilai sedang (sekitar 0,5); ukuran
+   keteraturan yang dipakai di laporan adalah koherensi spasial
+   (`spatial-order`, radius ukur tetap 8 patch).
+5. Enam belas eksperimen BehaviorSpace sudah tersimpan di tab Tools →
+   BehaviorSpace: "00 uji cepat", "01 baseline" sampai "09 uji jalan"
+   (termasuk "05b sweep-populasi-metrik-r4"), dan
+   uji verifikasi "V1"–"V5" (uji V6 — tidak ada NaN — diperiksa oleh
+   `analysis/verify.py` atas seluruh keluaran).
 6. Untuk merekam jejak bagi video demo, jalankan di Command Center:
 
    ```
@@ -71,39 +78,40 @@ rekaman murmuration yang diserang raptor.
 
 ## YANG PERLU DIPERHATIKAN
 
-- Polarisasi naik cepat dari ~0 ke ~0.9 dalam 40 tick pertama: kawanan
-  mengatur diri sendiri tanpa pemimpin.
+- Koherensi spasial naik dari sekitar 0,16 ke sekitar 0,77 dalam ~110 tick
+  pertama: kawanan mengatur diri sendiri tanpa pemimpin.
 - Kawanan berputar mengelilingi roost; bentuknya terus berubah tapi
   koherensinya bertahan.
-- Dengan aturan topologis, polarisasi sudah tinggi pada `TOPOLOGICAL-K`
-  sekitar 6–7 dan tidak berubah banyak bila kawanan dirapatkan atau
-  direnggangkan. Dengan aturan metrik, hasilnya sangat bergantung pada
-  kerapatan kawanan.
+- Dengan aturan topologis, koherensi sudah mendatar mulai `TOPOLOGICAL-K`
+  sekitar 5–7, dan jumlah tetangga yang dipakai tetap k berapa pun
+  kerapatannya. Dengan aturan metrik, jumlah tetangga yang dipakai ikut
+  naik-turun mengikuti kerapatan kawanan.
 - Saat `PREDATOR?` menyala, kawanan membuka lubang di sekitar elang
   (flash expansion) lalu menutup lagi.
 
 ## YANG BISA DICOBA
 
 - Bandingkan `TOPOLOGICAL-K` = 1, 3, 7, 12: kapan kawanan mulai koheren?
-- Naikkan `NOISE-DEG` sedikit demi sedikit sampai kawanan pecah — cari
-  nilai kritis ketika polarisasi jatuh.
+- Naikkan `NOISE-DEG` sedikit demi sedikit: koherensi turun bertahap
+  mulai sekitar 15 derajat, tanpa transisi tajam pada rentang 0–30.
 - Set `WEIGHT-ALIGNMENT` = 0: cohesion dan separation saja tidak cukup
   menghasilkan kawanan yang bergerak searah.
 - Ubah `POPULATION` dari 50 ke 1000: apakah polarisasi berubah? Apakah
   radius kawanan berubah?
-- Nyalakan predator dan amati `CAUGHT`: apakah kawanan besar lebih sulit
-  ditangkap (confusion effect)?
+- Nyalakan predator dan amati `CAUGHT`: proporsi yang tertangkap turun
+  ketika kawanan membesar (efek pengenceran). Model ini sengaja tidak
+  memodelkan *confusion effect* — elang selalu mengincar burung terdekat —
+  jadi coba tambahkan sendiri, misalnya peluang tangkap yang turun bila
+  banyak burung berada di dekat mangsa.
 
 ## FITUR NETLOGO YANG DIPAKAI
 
-- `sort-on [distance myself]` untuk lingkungan topologis (k tetangga
-  terdekat).
+- `min-n-of` untuk lingkungan topologis (k tetangga terdekat).
 - `unit-vector` buatan sendiri untuk operasi vektor, karena NetLogo tidak
   punya tipe vektor bawaan.
 - `subtract-headings` + `MAX-TURN` untuk membatasi laju belok.
-- BehaviorSpace dengan `--setup-file`/`--experiment` dijalankan headless
-  lewat `netlogo-headless.sh`, lalu diolah dengan Python (pandas,
-  matplotlib).
+- BehaviorSpace dengan `--experiment` dijalankan headless lewat
+  `netlogo-headless.sh`, lalu diolah dengan Python (pandas, matplotlib).
 - `file-open`/`file-print` untuk merekam jejak posisi burung menjadi CSV
   yang dipakai membuat video demo.
 
@@ -116,8 +124,8 @@ rekaman murmuration yang diserang raptor.
 
 ## KREDIT DAN REFERENSI
 
-Model dan laporan disusun oleh Ahmad Ibrahim untuk Tugas Besar II
-Pemodelan dan Simulasi.
+Model dan laporan disusun oleh Ahmad Ibrahim (13523089) untuk Tugas Besar II
+Pemodelan dan Simulasi, STEI ITB.
 
 - Reynolds, C. W. (1987). Flocks, herds and schools: A distributed
   behavioral model. *SIGGRAPH '87*, 25–34.

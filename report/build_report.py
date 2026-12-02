@@ -56,12 +56,6 @@ vals = {
     "alignment.pada_0_5": angka(summary["alignment"]["pada_0_5"]),
     "alignment.pada_1": angka(summary["alignment"]["pada_1"]),
     "alignment.pada_3": angka(summary["alignment"]["pada_3"]),
-    "populasi.polarisasi_50": angka(summary["populasi"]["polarisasi"]["50"]),
-    "populasi.polarisasi_800": angka(summary["populasi"]["polarisasi"]["800"]),
-    "populasi.radius_50": angka(summary["populasi"]["radius"]["50"], 1),
-    "populasi.radius_800": angka(summary["populasi"]["radius"]["800"], 1),
-    "metrik.vision_radius_2": angka(summary["metrik"]["vision_radius"]["2.0"], 0),
-    "metrik.vision_radius_15": angka(summary["metrik"]["vision_radius"]["15.0"], 0),
     "predator.tertangkap_100": angka(summary["predator"]["tertangkap"]["100"], 1),
     "predator.tertangkap_300": angka(summary["predator"]["tertangkap"]["300"], 1),
     "predator.tertangkap_600": angka(summary["predator"]["tertangkap"]["600"], 1),
@@ -79,15 +73,28 @@ else:
 vals["tabel_verifikasi"] = tabel
 
 
+def dari_summary(jalur, n):
+    """{{a.b.c:n}} -> summary["a"]["b"]["c"] dengan n desimal (koma)."""
+    x = summary
+    for bagian in jalur.split("."):
+        if isinstance(x, dict) and bagian in x:
+            x = x[bagian]
+        else:
+            raise KeyError(f"placeholder tidak dikenal: {jalur}")
+    if isinstance(x, (int, float)):
+        return angka(float(x), n)
+    return str(x)
+
+
 def ganti(m):
-    kunci = m.group(1)
-    if kunci not in vals:
-        raise KeyError(f"placeholder tidak dikenal: {kunci}")
-    return vals[kunci]
+    kunci, n = m.group(1), m.group(2)
+    if n is None and kunci in vals:
+        return vals[kunci]
+    return dari_summary(kunci, int(n) if n is not None else 3)
 
 
 teks = TMPL.read_text()
-teks = re.sub(r"\{\{([a-zA-Z0-9_.]+)\}\}", ganti, teks)
+teks = re.sub(r"\{\{([a-zA-Z0-9_.]+)(?::(\d))?\}\}", ganti, teks)
 MD.write_text(teks)
 print("markdown:", MD)
 

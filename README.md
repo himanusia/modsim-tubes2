@@ -9,7 +9,7 @@ dan *flash expansion* saat diserang predator.
 
 | Berkas | Keterangan |
 |---|---|
-| `murmuration.nlogo` | model NetLogo (kode + antarmuka + 9 eksperimen BehaviorSpace) |
+| `murmuration.nlogo` | model NetLogo (kode + antarmuka + 16 eksperimen BehaviorSpace: 00–09, 05b, V1–V5) |
 | `murmuration-code.txt` | sumber kode yang disusun menjadi `.nlogo` |
 | `report/laporan.pdf` | laporan tugas besar (PDF) |
 | `report/laporan.docx` | versi Word |
@@ -21,8 +21,8 @@ dan *flash expansion* saat diserang predator.
 
 ## Menjalankan model
 
-Buka `murmuration.nlogo` di NetLogo (diuji pada NetLogo 7.0.4; format berkas
-kompatibel dengan NetLogo 6.4), lalu tekan **SETUP** dan **GO**.
+Buka `murmuration.nlogo` di NetLogo 7.0.4 (versi yang dipakai untuk menguji
+model), lalu tekan **SETUP** dan **GO**.
 
 Kontrol utama:
 
@@ -47,6 +47,7 @@ Atau sekaligus:
 
 ```bash
 ./experiments/run_all.sh 6
+.venv/bin/python analysis/verify.py   # uji verifikasi V1–V6
 ```
 
 ## Mengolah hasil
@@ -61,8 +62,11 @@ python3 -m venv .venv && uv pip install --python .venv/bin/python pandas matplot
 ## Metrik
 
 - **koherensi spasial** (`spatial-order`) — rata-rata, atas semua burung, dari
-  seberapa searah burung itu dengan burung lain dalam radius pandangnya. Ukuran
-  utama, tidak bergantung pada aturan interaksi.
+  seberapa searah burung itu dengan burung lain dalam radius ukur tetap 8 patch
+  (`measure-radius`, tidak ikut slider `vision-radius`). Ukuran utama, tidak
+  bergantung pada aturan interaksi.
+- **tetangga interaksi** (`mean-interacting`) — rata-rata jumlah tetangga yang
+  benar-benar dipakai aturan interaksi (k pada mode topologis).
 - **polarisasi global** (`order-parameter`) — |rata-rata vektor arah| seluruh
   kawanan; rendah ketika kawanan berputar (vorteks).
 - **jarak tetangga terdekat** (`mean-nnd`) dan **radius girasi** (`radius-gyr`).

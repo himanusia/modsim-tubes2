@@ -39,7 +39,8 @@ globals [
   mean-dist-roost        ;; rata-rata jarak burung ke roost
   mean-neighbors         ;; rata-rata jumlah tetangga dalam radius pandang
   local-order            ;; polarisasi lokal: rata-rata koherensi tiap lingkungan tetangga
-  spatial-order          ;; koherensi spasial: keseragaman arah burung dalam radius pandang
+  spatial-order          ;; koherensi spasial: keseragaman arah burung dalam radius ukur TETAP (measure-radius)
+  mean-interacting       ;; rata-rata jumlah tetangga yang benar-benar dipakai aturan interaksi
   min-pred-dist          ;; jarak burung terdekat ke predator
   caught                 ;; jumlah burung yang tertangkap predator
   roost-x                ;; koordinat roost
@@ -125,7 +126,8 @@ to flock
       set sep-x sum [ (([xcor] of myself) - xcor) / (max list 0.04 ((distance myself) ^ 2)) ] of close-nbhd
       set sep-y sum [ (([ycor] of myself) - ycor) / (max list 0.04 ((distance myself) ^ 2)) ] of close-nbhd
       ;; besar gaya pisah tumbuh saat tetangga makin rapat, supaya kawanan
-      ;; tidak pernah mengempis jadi satu titik
+      ;; tidak mengempis jadi satu titik (aktif hanya bila ada tetangga
+      ;; dalam separation-radius)
       set sep-mag (sum [ (separation-radius - distance myself) / separation-radius ] of close-nbhd) / (count close-nbhd)
     ]
   ]
@@ -141,7 +143,7 @@ to flock
   if dr > 42 [ set w-roost 4 ]   ;; pagar lunak: jangan sampai keluar dunia
 
   ;; vektor hasil: jumlah berbobot dari empat kecenderungan
-  let sep-skala (1 + 2 * sep-mag)   ;; selalu ada gaya pisah, menguat saat padat
+  let sep-skala (1 + 2 * sep-mag)   ;; pengali gaya pisah: 1 saat renggang, sampai 3 saat sangat padat
   let vx (weight-separation * sep-skala * item 0 sep) +
          (weight-alignment  * item 0 ali) +
          (weight-cohesion   * item 0 coh) +
@@ -231,13 +233,17 @@ to update-stats
     let cy mean [ycor] of birds
     set radius-gyr sqrt (mean [ (xcor - cx) ^ 2 + (ycor - cy) ^ 2 ] of birds)
     set mean-dist-roost mean [ sqrt ((xcor - roost-x) ^ 2 + (ycor - roost-y) ^ 2) ] of birds
-    ;; dua metrik ini O(n^2); cukup diperbarui tiap 5 tick agar model tetap cepat
     ;; metrik lingkungan berbiaya O(n^2); sampel tiap 5 tick sudah cukup
     if ticks mod 5 = 0 [
       set mean-nnd mean [ nearest-neighbor-distance ] of birds
       set mean-neighbors mean [ count other birds in-radius vision-radius ] of birds
       set local-order mean [ local-polarisasi ] of birds
       set spatial-order mean [ spatial-polarisasi ] of birds
+      ;; with-local-randomness: pengukuran ini tidak boleh menggeser urutan
+      ;; bilangan acak, supaya lintasan burung tidak berubah karena diukur
+      with-local-randomness [
+        set mean-interacting mean [ count neighbors-of-bird ] of birds
+      ]
     ]
     ifelse predator? [
       let menace one-of falcons
@@ -255,6 +261,7 @@ to update-stats
     set mean-neighbors 0
     set local-order 0
     set spatial-order 0
+    set mean-interacting 0
     set min-pred-dist 0
   ]
 end
@@ -271,10 +278,17 @@ to-report local-polarisasi
   ]
 end
 
+to-report measure-radius
+  ;; radius ukur koherensi: KONSTAN 8 patch, sengaja tidak terikat ke slider
+  ;; vision-radius, supaya semua konfigurasi (termasuk sweep vision-radius
+  ;; pada mode metrik) diukur dengan penggaris yang sama
+  report 8
+end
+
 to-report spatial-polarisasi
-  ;; seberapa searah burung ini dengan burung-burung di sekitarnya (radius tetap),
-  ;; tidak bergantung pada aturan interaksi yang dipakai
-  let nb other birds in-radius vision-radius
+  ;; seberapa searah burung ini dengan burung-burung di sekitarnya dalam radius
+  ;; ukur tetap; tidak bergantung pada aturan interaksi maupun slider yang dipakai
+  let nb other birds in-radius measure-radius
   ifelse any? nb [
     let sx sum [sin heading] of nb
     let sy sum [cos heading] of nb

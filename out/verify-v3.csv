@@ -1,7 +1,7 @@
 "BehaviorSpace results (NetLogo 7.0.4)","Table version 2.0"
 "murmuration.nlogo"
 "V3 dua burung sejajar"
-"11/21/2026 18:35:58:101 +0700"
+"12/02/2026 08:20:34:364 +0700"
 "min-pxcor","max-pxcor","min-pycor","max-pycor"
 "-50","50","-50","50"
 "[run number]","weight-separation","weight-cohesion","weight-roost","noise-deg","run-seed","[step]","[heading] of bird 0","[heading] of bird 1"

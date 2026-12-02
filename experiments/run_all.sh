@@ -22,7 +22,9 @@ run "02 sweep-k-topologis"     out/02-sweep-k.csv
 run "03 sweep-derau"           out/03-sweep-noise.csv
 run "04 sweep-bobot-alignment" out/04-sweep-alignment.csv
 run "05 sweep-populasi"        out/05-sweep-populasi.csv
+run "05b sweep-populasi-metrik-r4" out/05b-sweep-populasi-metrik-r4.csv
 run "06 sweep-radius-pandang"  out/06-sweep-radius.csv
 run "07 predator"              out/07-predator.csv
 run "08 demo jejak"            out/08-demo.csv
-echo "SELESAI"
+run "09 uji jalan"             out/09-uji-jalan.csv
+echo "SELESAI (uji verifikasi V1-V6: .venv/bin/python analysis/verify.py)"

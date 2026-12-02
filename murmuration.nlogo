@@ -39,7 +39,8 @@ globals [
   mean-dist-roost        ;; rata-rata jarak burung ke roost
   mean-neighbors         ;; rata-rata jumlah tetangga dalam radius pandang
   local-order            ;; polarisasi lokal: rata-rata koherensi tiap lingkungan tetangga
-  spatial-order          ;; koherensi spasial: keseragaman arah burung dalam radius pandang
+  spatial-order          ;; koherensi spasial: keseragaman arah burung dalam radius ukur TETAP (measure-radius)
+  mean-interacting       ;; rata-rata jumlah tetangga yang benar-benar dipakai aturan interaksi
   min-pred-dist          ;; jarak burung terdekat ke predator
   caught                 ;; jumlah burung yang tertangkap predator
   roost-x                ;; koordinat roost
@@ -125,7 +126,8 @@ to flock
       set sep-x sum [ (([xcor] of myself) - xcor) / (max list 0.04 ((distance myself) ^ 2)) ] of close-nbhd
       set sep-y sum [ (([ycor] of myself) - ycor) / (max list 0.04 ((distance myself) ^ 2)) ] of close-nbhd
       ;; besar gaya pisah tumbuh saat tetangga makin rapat, supaya kawanan
-      ;; tidak pernah mengempis jadi satu titik
+      ;; tidak mengempis jadi satu titik (aktif hanya bila ada tetangga
+      ;; dalam separation-radius)
       set sep-mag (sum [ (separation-radius - distance myself) / separation-radius ] of close-nbhd) / (count close-nbhd)
     ]
   ]
@@ -141,7 +143,7 @@ to flock
   if dr > 42 [ set w-roost 4 ]   ;; pagar lunak: jangan sampai keluar dunia
 
   ;; vektor hasil: jumlah berbobot dari empat kecenderungan
-  let sep-skala (1 + 2 * sep-mag)   ;; selalu ada gaya pisah, menguat saat padat
+  let sep-skala (1 + 2 * sep-mag)   ;; pengali gaya pisah: 1 saat renggang, sampai 3 saat sangat padat
   let vx (weight-separation * sep-skala * item 0 sep) +
          (weight-alignment  * item 0 ali) +
          (weight-cohesion   * item 0 coh) +
@@ -231,13 +233,17 @@ to update-stats
     let cy mean [ycor] of birds
     set radius-gyr sqrt (mean [ (xcor - cx) ^ 2 + (ycor - cy) ^ 2 ] of birds)
     set mean-dist-roost mean [ sqrt ((xcor - roost-x) ^ 2 + (ycor - roost-y) ^ 2) ] of birds
-    ;; dua metrik ini O(n^2); cukup diperbarui tiap 5 tick agar model tetap cepat
     ;; metrik lingkungan berbiaya O(n^2); sampel tiap 5 tick sudah cukup
     if ticks mod 5 = 0 [
       set mean-nnd mean [ nearest-neighbor-distance ] of birds
       set mean-neighbors mean [ count other birds in-radius vision-radius ] of birds
       set local-order mean [ local-polarisasi ] of birds
       set spatial-order mean [ spatial-polarisasi ] of birds
+      ;; with-local-randomness: pengukuran ini tidak boleh menggeser urutan
+      ;; bilangan acak, supaya lintasan burung tidak berubah karena diukur
+      with-local-randomness [
+        set mean-interacting mean [ count neighbors-of-bird ] of birds
+      ]
     ]
     ifelse predator? [
       let menace one-of falcons
@@ -255,6 +261,7 @@ to update-stats
     set mean-neighbors 0
     set local-order 0
     set spatial-order 0
+    set mean-interacting 0
     set min-pred-dist 0
   ]
 end
@@ -271,10 +278,17 @@ to-report local-polarisasi
   ]
 end
 
+to-report measure-radius
+  ;; radius ukur koherensi: KONSTAN 8 patch, sengaja tidak terikat ke slider
+  ;; vision-radius, supaya semua konfigurasi (termasuk sweep vision-radius
+  ;; pada mode metrik) diukur dengan penggaris yang sama
+  report 8
+end
+
 to-report spatial-polarisasi
-  ;; seberapa searah burung ini dengan burung-burung di sekitarnya (radius tetap),
-  ;; tidak bergantung pada aturan interaksi yang dipakai
-  let nb other birds in-radius vision-radius
+  ;; seberapa searah burung ini dengan burung-burung di sekitarnya dalam radius
+  ;; ukur tetap; tidak bergantung pada aturan interaksi maupun slider yang dipakai
+  let nb other birds in-radius measure-radius
   ifelse any? nb [
     let sx sum [sin heading] of nb
     let sy sum [cos heading] of nb
@@ -798,9 +812,11 @@ lokal, bukan dari instruksi terpusat.
 Setiap tick, tiap burung menghitung vektor kemudi dari tetangganya:
 
 - **Separation** — menjauh dari tetangga yang jaraknya kurang dari
-  `SEPARATION-RADIUS`, dengan bobot `WEIGHT-SEPARATION`. Gaya menjauh
-  dibagi kuadrat jarak supaya burung yang hampir bertabrakan didorong
-  paling kuat.
+  `SEPARATION-RADIUS`, dengan bobot `WEIGHT-SEPARATION`. Arah menjauh
+  ditimbang dengan 1/jarak² supaya tetangga yang paling dekat paling
+  menentukan arah, dan besarnya dikalikan 1–3 sesuai seberapa rapat
+  tetangga dalam radius itu. Bila tidak ada tetangga sedekat itu, gaya
+  pisah nol.
 - **Alignment** — menyelaraskan arah dengan rata-rata vektor arah
   tetangga, bobot `WEIGHT-ALIGNMENT`.
 - **Cohesion** — menuju pusat massa tetangga, bobot `WEIGHT-COHESION`.
@@ -837,12 +853,17 @@ rekaman murmuration yang diserang raptor.
 3. Nyalakan `TOPOLOGICAL-NEIGHBORS?` untuk membandingkan aturan topologis
    dengan aturan metrik; nyalakan `PREDATOR?` untuk melihat reaksi
    kawanan terhadap elang.
-4. Panel kanan menampilkan polarisasi kawanan dan radius girasi. Nilai
-   polarisasi 1 berarti semua burung terbang ke arah yang sama, 0 berarti
-   arahnya acak.
-5. Sembilan eksperimen BehaviorSpace sudah tersimpan di tab Tools →
-   BehaviorSpace: "01 baseline" sampai "08 demo jejak", ditambah uji
-   verifikasi "V1"–"V5".
+4. Plot di bawah dunia menampilkan polarisasi global kawanan dan radius
+   girasi. Nilai polarisasi 1 berarti semua burung terbang ke arah yang
+   sama, 0 berarti arahnya acak. Karena kawanan berputar mengelilingi roost
+   (vorteks), polarisasi global wajar bernilai sedang (sekitar 0,5); ukuran
+   keteraturan yang dipakai di laporan adalah koherensi spasial
+   (`spatial-order`, radius ukur tetap 8 patch).
+5. Enam belas eksperimen BehaviorSpace sudah tersimpan di tab Tools →
+   BehaviorSpace: "00 uji cepat", "01 baseline" sampai "09 uji jalan"
+   (termasuk "05b sweep-populasi-metrik-r4"), dan
+   uji verifikasi "V1"–"V5" (uji V6 — tidak ada NaN — diperiksa oleh
+   `analysis/verify.py` atas seluruh keluaran).
 6. Untuk merekam jejak bagi video demo, jalankan di Command Center:
 
    ```
@@ -853,39 +874,40 @@ rekaman murmuration yang diserang raptor.
 
 ## YANG PERLU DIPERHATIKAN
 
-- Polarisasi naik cepat dari ~0 ke ~0.9 dalam 40 tick pertama: kawanan
-  mengatur diri sendiri tanpa pemimpin.
+- Koherensi spasial naik dari sekitar 0,16 ke sekitar 0,77 dalam ~110 tick
+  pertama: kawanan mengatur diri sendiri tanpa pemimpin.
 - Kawanan berputar mengelilingi roost; bentuknya terus berubah tapi
   koherensinya bertahan.
-- Dengan aturan topologis, polarisasi sudah tinggi pada `TOPOLOGICAL-K`
-  sekitar 6–7 dan tidak berubah banyak bila kawanan dirapatkan atau
-  direnggangkan. Dengan aturan metrik, hasilnya sangat bergantung pada
-  kerapatan kawanan.
+- Dengan aturan topologis, koherensi sudah mendatar mulai `TOPOLOGICAL-K`
+  sekitar 5–7, dan jumlah tetangga yang dipakai tetap k berapa pun
+  kerapatannya. Dengan aturan metrik, jumlah tetangga yang dipakai ikut
+  naik-turun mengikuti kerapatan kawanan.
 - Saat `PREDATOR?` menyala, kawanan membuka lubang di sekitar elang
   (flash expansion) lalu menutup lagi.
 
 ## YANG BISA DICOBA
 
 - Bandingkan `TOPOLOGICAL-K` = 1, 3, 7, 12: kapan kawanan mulai koheren?
-- Naikkan `NOISE-DEG` sedikit demi sedikit sampai kawanan pecah — cari
-  nilai kritis ketika polarisasi jatuh.
+- Naikkan `NOISE-DEG` sedikit demi sedikit: koherensi turun bertahap
+  mulai sekitar 15 derajat, tanpa transisi tajam pada rentang 0–30.
 - Set `WEIGHT-ALIGNMENT` = 0: cohesion dan separation saja tidak cukup
   menghasilkan kawanan yang bergerak searah.
 - Ubah `POPULATION` dari 50 ke 1000: apakah polarisasi berubah? Apakah
   radius kawanan berubah?
-- Nyalakan predator dan amati `CAUGHT`: apakah kawanan besar lebih sulit
-  ditangkap (confusion effect)?
+- Nyalakan predator dan amati `CAUGHT`: proporsi yang tertangkap turun
+  ketika kawanan membesar (efek pengenceran). Model ini sengaja tidak
+  memodelkan *confusion effect* — elang selalu mengincar burung terdekat —
+  jadi coba tambahkan sendiri, misalnya peluang tangkap yang turun bila
+  banyak burung berada di dekat mangsa.
 
 ## FITUR NETLOGO YANG DIPAKAI
 
-- `sort-on [distance myself]` untuk lingkungan topologis (k tetangga
-  terdekat).
+- `min-n-of` untuk lingkungan topologis (k tetangga terdekat).
 - `unit-vector` buatan sendiri untuk operasi vektor, karena NetLogo tidak
   punya tipe vektor bawaan.
 - `subtract-headings` + `MAX-TURN` untuk membatasi laju belok.
-- BehaviorSpace dengan `--setup-file`/`--experiment` dijalankan headless
-  lewat `netlogo-headless.sh`, lalu diolah dengan Python (pandas,
-  matplotlib).
+- BehaviorSpace dengan `--experiment` dijalankan headless lewat
+  `netlogo-headless.sh`, lalu diolah dengan Python (pandas, matplotlib).
 - `file-open`/`file-print` untuk merekam jejak posisi burung menjadi CSV
   yang dipakai membuat video demo.
 
@@ -898,8 +920,8 @@ rekaman murmuration yang diserang raptor.
 
 ## KREDIT DAN REFERENSI
 
-Model dan laporan disusun oleh Ahmad Ibrahim untuk Tugas Besar II
-Pemodelan dan Simulasi.
+Model dan laporan disusun oleh Ahmad Ibrahim (13523089) untuk Tugas Besar II
+Pemodelan dan Simulasi, STEI ITB.
 
 - Reynolds, C. W. (1987). Flocks, herds and schools: A distributed
   behavioral model. *SIGGRAPH '87*, 25–34.
@@ -1242,6 +1264,7 @@ NetLogo 7.0.4
     <metric>order-parameter</metric>
     <metric>mean-nnd</metric>
     <metric>radius-gyr</metric>
+    <metric>mean-interacting</metric>
     <enumeratedValueSet variable="topological-k">
       <value value="1"/>
       <value value="2"/>
@@ -1348,6 +1371,44 @@ NetLogo 7.0.4
     <metric>mean-nnd</metric>
     <metric>radius-gyr</metric>
     <metric>mean-neighbors</metric>
+    <metric>mean-interacting</metric>
+    <enumeratedValueSet variable="topological-neighbors?">
+      <value value="true"/>
+      <value value="false"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="population">
+      <value value="50"/>
+      <value value="100"/>
+      <value value="200"/>
+      <value value="300"/>
+      <value value="500"/>
+      <value value="800"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="run-seed">
+      <value value="1"/>
+      <value value="2"/>
+      <value value="3"/>
+      <value value="4"/>
+      <value value="5"/>
+      <value value="6"/>
+    </enumeratedValueSet>
+  </experiment>
+  <experiment name="05b sweep-populasi-metrik-r4" repetitions="1" runMetricsEveryStep="false">
+    <setup>setup</setup>
+    <go>go</go>
+    <timeLimit steps="250"/>
+    <metric>spatial-order</metric>
+    <metric>order-parameter</metric>
+    <metric>mean-nnd</metric>
+    <metric>radius-gyr</metric>
+    <metric>mean-neighbors</metric>
+    <metric>mean-interacting</metric>
+    <enumeratedValueSet variable="topological-neighbors?">
+      <value value="false"/>
+    </enumeratedValueSet>
+    <enumeratedValueSet variable="vision-radius">
+      <value value="4"/>
+    </enumeratedValueSet>
     <enumeratedValueSet variable="population">
       <value value="50"/>
       <value value="100"/>
@@ -1372,6 +1433,7 @@ NetLogo 7.0.4
     <metric>spatial-order</metric>
     <metric>order-parameter</metric>
     <metric>mean-neighbors</metric>
+    <metric>mean-interacting</metric>
     <enumeratedValueSet variable="topological-neighbors?">
       <value value="false"/>
     </enumeratedValueSet>
@@ -1514,7 +1576,7 @@ NetLogo 7.0.4
       <value value="1"/>
     </enumeratedValueSet>
   </experiment>
-  <experiment name="07 predator" repetitions="1" runMetricsEveryStep="false">
+  <experiment name="07 predator" repetitions="1" runMetricsEveryStep="true">
     <setup>setup</setup>
     <go>go</go>
     <timeLimit steps="250"/>
@@ -1523,6 +1585,7 @@ NetLogo 7.0.4
     <metric>radius-gyr</metric>
     <metric>caught</metric>
     <metric>min-pred-dist</metric>
+    <metric>count birds</metric>
     <enumeratedValueSet variable="predator?">
       <value value="false"/>
       <value value="true"/>

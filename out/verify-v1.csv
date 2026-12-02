@@ -1,7 +1,7 @@
 "BehaviorSpace results (NetLogo 7.0.4)","Table version 2.0"
 "murmuration.nlogo"
 "V1 burung tunggal"
-"11/21/2026 18:35:53:988 +0700"
+"12/02/2026 08:20:31:123 +0700"
 "min-pxcor","max-pxcor","min-pycor","max-pycor"
 "-50","50","-50","50"
 "[run number]","weight-roost","noise-deg","run-seed","[step]","[heading] of one-of birds","[ycor] of one-of birds","count birds"

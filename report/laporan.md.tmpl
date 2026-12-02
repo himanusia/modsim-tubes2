@@ -1,8 +1,11 @@
 ---
 title: "Simulasi Berbasis Agen untuk Murmuration Burung Bintang dengan Aturan Interaksi Topologis"
 subtitle: "Tugas Besar II — Pemodelan dan Simulasi"
-author: "Ahmad Ibrahim"
-date: "20 November 2026"
+author: "Ahmad Ibrahim — 13523089"
+date: |
+  | Sekolah Teknik Elektro dan Informatika
+  | Institut Teknologi Bandung
+  | 2 Desember 2026
 lang: id
 ---
 
@@ -16,15 +19,18 @@ mengikuti tiga aturan lokal (separation, alignment, cohesion) ditambah tarikan k
 roost, dan dapat berinteraksi secara **metrik** (semua tetangga dalam radius) atau
 **topologis** (k tetangga terdekat). Model diverifikasi dengan uji perilaku satuan
 dan divalidasi secara kualitatif terhadap video serta kuantitatif terhadap temuan
-Ballerini et al. (2008). Hasil eksperimen BehaviorSpace menunjukkan bahwa koherensi
-lokal kawanan naik dari {{baseline.polarisasi_awal}} menjadi
-{{baseline.polarisasi_akhir}} dalam {{baseline.waktu_konvergen}} tick, bahwa aturan
-topologis dengan k sekitar 6–7 sudah cukup mencapai koherensi tersebut, dan bahwa
-aturan metrik sangat bergantung pada kerapatan sedangkan aturan topologis tidak.
-Kawanan berbentuk vorteks yang berputar mengelilingi roost; polarisasi globalnya
-rendah ({{baseline.global_akhir}}) justru karena burung di sisi berlawanan terbang ke
-arah berlawanan. Predator menurunkan koherensi sesaat, dan jumlah burung yang
-tertangkap tidak naik sebanding dengan populasi — tanda *confusion effect*.
+Ballerini et al. (2008). Hasil eksperimen BehaviorSpace
+menunjukkan bahwa koherensi spasial kawanan naik dari {{baseline.polarisasi_awal}} menjadi
+{{baseline.polarisasi_akhir}} dalam sekitar {{baseline.waktu_konvergen}} tick, dan bahwa
+aturan topologis dengan sekitar 5–7 tetangga sudah mencapai koherensi tersebut. Pada
+jumlah tetangga setara, aturan metrik dan topologis menghasilkan koherensi yang hampir
+sama; aturan topologis menjaga jumlah tetangga tetap berapa pun kerapatannya, tetapi
+dalam model ini tidak membuat koherensi rata-rata lebih tahan terhadap perubahan
+ukuran kawanan. Kawanan berbentuk vorteks yang berputar mengelilingi roost; polarisasi
+globalnya rendah ({{baseline.global_akhir}}) justru karena burung di sisi berlawanan
+terbang ke arah berlawanan. Proporsi burung yang ditangkap predator turun ketika
+kawanan membesar — efek pengenceran — sedangkan koherensi kawanan secara keseluruhan
+tidak berubah secara terukur oleh serangan.
 
 **Kata kunci:** simulasi berbasis agen, NetLogo, murmuration, boids, interaksi topologis
 
@@ -98,12 +104,15 @@ konsisten dengan interaksi topologis tersebut.
 
 ## Metrik koherensi
 
-Empat besaran dipakai untuk mengukur kawanan:
+Lima besaran dipakai untuk mengukur kawanan:
 
 - **Koherensi spasial** $\varphi_s$ — untuk setiap burung dihitung seberapa searah
-  burung itu dengan burung-burung lain dalam radius pandangnya, lalu dirata-ratakan
-  atas seluruh burung. Ukuran ini **tidak bergantung pada aturan interaksi** yang
-  dipakai, sehingga adil untuk membandingkan aturan metrik dan topologis.
+  burung itu dengan burung-burung lain dalam radius ukur **tetap 8 patch**
+  ($\varphi_{s,i} = \frac{1}{|\mathcal{M}_i|}\left|\sum_{j \in \mathcal{M}_i} \hat{v}_j\right|$,
+  $\mathcal{M}_i$ = burung lain dalam radius 8), lalu dirata-ratakan atas seluruh
+  burung. Radius ukur ini sengaja tidak mengikuti slider `vision-radius` maupun
+  aturan interaksi, sehingga semua konfigurasi diukur dengan penggaris yang sama.
+  Ukuran ini dihitung setiap 5 tick karena biayanya $O(N^2)$.
 - **Polarisasi global** $\varphi = \frac{1}{N}\left|\sum_i \hat{v}_i\right|$, dengan
   $\hat{v}_i$ vektor arah satuan burung ke-$i$. Nilai 1 berarti semua burung terbang
   searah. Pada kawanan yang berputar mengelilingi roost, nilai ini rendah meskipun
@@ -111,6 +120,9 @@ Empat besaran dipakai untuk mengukur kawanan:
   berlawanan.
 - **Jarak tetangga terdekat** (nearest-neighbour distance, NND) sebagai ukuran
   kerapatan lokal.
+- **Jumlah tetangga interaksi** — rata-rata banyaknya tetangga yang benar-benar
+  dipakai aturan interaksi ($|\mathcal{N}_i|$): selalu $k$ pada aturan topologis,
+  dan ikut kerapatan pada aturan metrik.
 - **Radius girasi** $R_g = \sqrt{\frac{1}{N}\sum_i \lVert \mathbf{r}_i - \bar{\mathbf{r}}\rVert^2}$
   sebagai ukuran sebaran kawanan.
 
@@ -146,8 +158,10 @@ m_s = 1 + 2\cdot\frac{1}{|\mathcal{C}_i|}\sum_{j \in \mathcal{C}_i} \frac{r_s - 
 \quad \mathcal{C}_i = \{j \in \mathcal{N}_i : d_{ij} < r_s\}
 $$
 
-membuat gaya pisah selalu aktif dan menguat ketika tetangga makin rapat, sehingga
-kawanan tidak pernah mengempis menjadi satu titik. Arah terbang baru dibatasi
+bernilai 1 ketika tetangga dalam $r_s$ masih renggang dan naik sampai 3 ketika
+tetangga sangat rapat, sehingga kawanan tidak mengempis menjadi satu titik. Bila
+tidak ada tetangga dalam $r_s$ ($\mathcal{C}_i$ kosong), $\hat{\mathbf{s}} = 0$ dan
+gaya pisah tidak bekerja. Arah terbang baru dibatasi
 perubahan maksimumnya sebesar `max-turn` derajat per tick, kemudian ditambah derau
 acak seragam pada selang $[-\text{noise},\ \text{noise}]$, dan burung bergerak maju
 sejauh `speed-birds` patch.
@@ -188,8 +202,9 @@ sehingga kawanan memecah sesaat (*flash expansion*) lalu menyatu kembali.
 
 ## Rancangan eksperimen
 
-Delapan eksperimen BehaviorSpace dijalankan headless dengan {{n_replikasi}} benih
-acak berbeda per konfigurasi pada eksperimen utama (6 benih untuk sweep yang berat):
+Sembilan eksperimen BehaviorSpace utama dijalankan headless dengan {{n_replikasi}}
+benih acak berbeda per konfigurasi (6 benih untuk sweep yang berat). Semua
+eksperimen berjalan 250 tick kecuali baseline (400 tick) dan demo (420 tick):
 
 | Eksperimen | Yang divariasikan | Metrik |
 |---|---|---|
@@ -197,17 +212,23 @@ acak berbeda per konfigurasi pada eksperimen utama (6 benih untuk sweep yang ber
 | 02 sweep-k | `topological-k` 1–15 | koherensi, NND, radius |
 | 03 sweep-derau | `noise-deg` 0–30 | koherensi |
 | 04 sweep-alignment | `weight-alignment` 0–3 | koherensi |
-| 05 sweep-populasi | `population` 50–800 | koherensi, radius, NND |
-| 06 sweep-radius | `vision-radius` 2–15 (mode metrik) | koherensi, jumlah tetangga |
-| 07 predator | `predator?` × `population` | tertangkap, koherensi |
-| 08 demo | jalur terbang 600 burung | jejak posisi untuk video |
+| 05 sweep-populasi | `population` 50–800 × aturan (topologis k = 7, metrik radius 8) | koherensi, tetangga interaksi, radius, NND |
+| 05b sweep-populasi | `population` 50–800, metrik radius 4 | koherensi, tetangga interaksi, radius, NND |
+| 06 sweep-radius | `vision-radius` 2–15 (mode metrik) | koherensi, tetangga interaksi |
+| 07 predator | `predator?` × `population`, direkam tiap tick | tertangkap, jumlah burung, koherensi |
+| 08 demo | jalur terbang 600 burung, predator aktif | jejak posisi untuk video dan analisis pecah–menyatu |
 
-: Rancangan eksperimen BehaviorSpace.
+: Rancangan eksperimen BehaviorSpace. Selain itu tersedia "00 uji cepat", "09 uji jalan" (bukti model berjalan), dan uji verifikasi V1–V5.
+
+Eksperimen 05b ditambahkan agar perbandingan topologis–metrik adil: pada kerapatan
+default, radius 4 memberi sekitar 8 tetangga, setara dengan k = 7.
 
 ## Verifikasi dan validasi
 
 **Verifikasi** dilakukan dengan uji perilaku satuan yang dijalankan sebagai
-eksperimen BehaviorSpace khusus (V1–V3) dengan posisi agen deterministik:
+eksperimen BehaviorSpace khusus V1–V5 (V1–V3 dengan posisi agen deterministik dan
+bobot aturan lain dinolkan, sehingga satu aturan diuji terpisah), ditambah V6 yang
+memeriksa seluruh keluaran:
 
 - **V1** satu burung tanpa tetangga dan tanpa derau harus terbang lurus: arah dan
   ordinatnya tidak berubah.
@@ -228,14 +249,20 @@ Hasil pengujian (dijalankan dengan `analysis/verify.py`):
 pada model dengan video acuan — kawanan koheren, gelombang belok, perubahan bentuk,
 dan *flash expansion* saat predator menyerang. Kedua, validasi kuantitatif terhadap
 literatur: kurva koherensi terhadap jumlah tetangga topologis dibandingkan dengan
-temuan Ballerini et al. (2008) bahwa 6–7 tetangga sudah menentukan arah terbang.
+temuan Ballerini et al. (2008) bahwa jalak berinteraksi dengan 6–7 tetangga. Karena
+parameter model tidak dikalibrasi terhadap data jalak, perbandingan ini menguji
+kesesuaian pola, bukan kesesuaian angka. Ciri yang dapat diukur (koherensi,
+vorteks, pecah–menyatu) diukur; ciri yang belum diukur ditandai kualitatif pada
+tabel kesesuaian.
 
 ## Alat dan reproduksibilitas
 
-Model ditulis dalam NetLogo 6.4 (berjalan juga di NetLogo 7.0.4), dijalankan headless
+Model ditulis dan diuji pada NetLogo 7.0.4 (berkas memakai format `.nlogo`), dijalankan headless
 melalui `netlogo-headless.sh`, dan diolah dengan Python (pandas, matplotlib).
 Seluruh benih acak dicatat pada tabel keluaran sehingga setiap angka pada laporan
-ini dapat direproduksi dengan `experiments/run_all.sh`.
+ini dapat direproduksi dengan `experiments/run_all.sh`. Pengukuran yang tidak
+memengaruhi dinamika (misalnya jumlah tetangga interaksi) dibungkus
+`with-local-randomness` agar tidak menggeser urutan bilangan acak.
 
 # Hasil dan pembahasan
 
@@ -261,28 +288,38 @@ selanjutnya memakai koherensi spasial, bukan polarisasi global.
 
 ## Berapa tetangga yang dibutuhkan?
 
-![Koherensi sebagai fungsi jumlah tetangga topologis. Area jingga adalah rentang 6–7 tetangga yang dilaporkan Ballerini et al. (2008).](../figures/fig02-sweep-k.png){width=70%}
+![Koherensi sebagai fungsi jumlah tetangga topologis (rata-rata ± simpangan baku, 10 replikasi). Area jingga adalah rentang 6–7 tetangga yang dilaporkan Ballerini et al. (2008).](../figures/fig02-sweep-k.png){width=70%}
 
-Koherensi naik dari {{topologis.k1}} pada k = 1 menjadi {{topologis.k3}} pada k = 3,
-lalu {{topologis.k7}} pada k = 7 dan mendatar sesudahnya (rata-rata k ≥ 7:
-{{topologis.rerata_k7_ke_atas}}; k = 15: {{topologis.k15}}). Artinya untuk membentuk
-kawanan koheren tidak perlu melihat banyak burung: sekitar tujuh tetangga terdekat
-sudah cukup, dan menambah tetangga tidak lagi menambah koherensi. Hasil ini
-konsisten dengan temuan empiris bahwa jalak berinteraksi dengan 6–7 tetangga
-terdekat.
+Koherensi naik tajam dari {{topologis.k1}} pada k = 1 menjadi {{topologis.k3}} pada
+k = 3, lalu mendatar mulai sekitar k = 5: untuk k = 5–15 rata-ratanya
+{{topologis.rerata_k5_ke_atas}}, dengan nilai per k berkisar
+{{topologis.min_k5_ke_atas}}–{{topologis.max_k5_ke_atas}}. Kurva pada dataran ini
+tidak monoton (misalnya k = 5: {{topologis.k5}}, k = 6: {{topologis.k6}},
+k = 7: {{topologis.k7}}, k = 14: {{topologis.k14}}); selisih antar k di dataran
+sebanding dengan galat baku rata-rata (sekitar {{topologis.se_tipikal}}, simpangan baku
+antar replikasi sekitar {{topologis.sd_tipikal}}), sehingga lonjakan kecil itu
+adalah variasi acak, bukan efek k. Kesimpulannya: dalam model ini beberapa tetangga
+terdekat (sekitar 5–7) sudah cukup, dan menambah tetangga tidak lagi menambah
+koherensi secara berarti.
+
+Hasil ini **konsisten dengan**, tetapi bukan validasi langsung atas, temuan
+Ballerini et al. (2008). Angka 6–7 pada jalak adalah hasil pengukuran jangkauan
+interaksi di lapangan, sedangkan letak dataran pada model bergantung pada parameter
+lain (derau, bobot, kecepatan) yang tidak dikalibrasi terhadap data jalak.
 
 ## Derau dan batas keteraturan
 
 ![Koherensi menurun saat derau diperbesar.](../figures/fig03-sweep-noise.png){width=70%}
 
-Tanpa derau, koherensi mencapai {{derau.pada_0}}. Koherensi masih tinggi pada derau
-{{derau.pada_12}} derajat per tick, lalu menurun bertahap sampai
-{{derau.pada_30}} pada 30 derajat. Penurunan mulai terlihat pada sekitar
-{{derau.noise_melemah}} derajat. Tidak ada transisi tajam di dalam rentang yang
-diuji: derau memperlemah koherensi secara gradual, bukan mematahkannya sekaligus.
-Pola ini konsisten dengan model Vicsek, yang juga menunjukkan penurunan keteraturan
-seiring bertambahnya derau, dengan titik kritis yang bergantung pada kerapatan dan
-jumlah tetangga.
+Untuk derau 0–10 derajat per tick koherensi praktis datar (rata-rata
+{{derau.datar}}); pada derau 12 derajat koherensi masih {{derau.pada_12}}. Penurunan
+yang melebihi dua galat baku dari dataran itu baru muncul pada derau
+{{derau.noise_melemah:0}} derajat ({{derau.pada_15}}), lalu berlanjut bertahap:
+{{derau.pada_20}} pada 20 derajat dan {{derau.pada_30}} pada 30 derajat. Tidak ada
+transisi tajam di dalam rentang yang diuji: derau memperlemah koherensi secara
+gradual, bukan mematahkannya sekaligus. Pola ini sejalan dengan model Vicsek, yang
+juga menunjukkan penurunan keteraturan seiring bertambahnya derau, dengan titik
+kritis yang bergantung pada kerapatan dan jumlah tetangga.
 
 ## Peran alignment
 
@@ -290,84 +327,173 @@ jumlah tetangga.
 
 Tanpa alignment (bobot 0), koherensi hanya {{alignment.pada_0}}. Kawanan baru
 terbentuk ketika bobot alignment dinaikkan: {{alignment.pada_0_25}} pada bobot 0,25
-dan {{alignment.pada_0_5}} pada bobot 0,5. Koherensi terus naik sampai {{alignment.pada_3}} pada bobot 3, jadi alignment yang
-lebih kuat selalu menambah keteraturan pada rentang yang diuji. Ini menunjukkan bahwa alignment — bukan cohesion —
-adalah mekanisme utama yang menyelaraskan arah kawanan; cohesion dan separation
-mengatur bentuk dan kerapatannya.
+dan {{alignment.pada_0_5}} pada bobot 0,5. Koherensi terus naik sampai
+{{alignment.pada_3}} pada bobot 3, jadi alignment yang lebih kuat selalu menambah
+keteraturan pada rentang yang diuji. Dengan bobot cohesion dan separation tetap
+pada nilai default, cohesion dan separation saja tidak menghasilkan kawanan yang
+searah: alignment adalah syarat perlu bagi koherensi arah. Peran cohesion dan
+separation terhadap bentuk dan kerapatan tidak di-sweep tersendiri dalam laporan ini.
 
-## Skala populasi
+## Skala populasi: aturan topologis versus metrik
 
-![Pengaruh populasi terhadap koherensi, ukuran kawanan, dan kerapatan.](../figures/fig05-sweep-populasi.png){width=100%}
+![Pengaruh populasi pada tiga aturan interaksi: topologis k = 7, metrik radius 8 (default), dan metrik radius 4 (jumlah tetangga setara k = 7 pada kerapatan default). (a) koherensi, rata-rata ± simpangan baku, 6 replikasi; (b) jumlah tetangga yang benar-benar dipakai aturan interaksi; (c) jarak tetangga terdekat.](../figures/fig05-sweep-populasi.png){width=100%}
 
-Koherensi menurun perlahan seiring bertambahnya populasi: {{populasi.polarisasi_50}}
-pada 50 burung sampai {{populasi.polarisasi_800}} pada 800 burung. Pada saat yang
-sama radius girasi tumbuh dari {{populasi.radius_50}} menjadi
-{{populasi.radius_800}} patch dan jarak tetangga terdekat mengecil — kawanan yang
-lebih besar menjadi lebih rapat, sehingga setiap burung melihat lebih banyak
-tetangga dengan arah yang lebih beragam. Penurunan ini bertahap, bukan keruntuhan:
-kawanan tetap koheren pada semua ukuran yang diuji.
+Untuk menguji rumusan masalah kedua, populasi divariasikan 50–800 pada tiga
+aturan interaksi. Makin besar populasi, kawanan makin rapat: jarak tetangga
+terdekat turun dari sekitar 2,2 menjadi sekitar 1,2–1,3 patch pada ketiga aturan.
 
-## Metrik versus topologis
+Perbedaan yang jelas ada pada **jumlah tetangga yang dipakai**. Pada aturan
+topologis jumlahnya tetap 7 berapa pun kerapatannya. Pada aturan metrik jumlahnya
+ikut kerapatan: {{populasi.metrik_r4.tetangga_dipakai.50:1}} sampai
+{{populasi.metrik_r4.tetangga_dipakai.800:1}} tetangga pada radius 4
+({{populasi.metrik_r4.rasio_tetangga:1}} kali lipat), dan
+{{populasi.metrik.tetangga_dipakai.50:1}} sampai
+{{populasi.metrik.tetangga_dipakai.800:1}} pada radius 8.
 
-![Koherensi kedua aturan sebagai fungsi jumlah tetangga yang benar-benar dipakai.](../figures/fig06-metrik-vs-topologis.png){width=70%}
+Namun **koherensi rata-rata aturan topologis tidak lebih stabil**. Dari 50 ke 800
+burung koherensi topologis turun {{populasi.topologis.koherensi.50}} menjadi
+{{populasi.topologis.koherensi.800}} (rentang {{populasi.topologis.rentang_koherensi}}),
+sedangkan metrik radius 4 turun {{populasi.metrik_r4.koherensi.50}} menjadi
+{{populasi.metrik_r4.koherensi.800}} (rentang {{populasi.metrik_r4.rentang_koherensi}})
+dan metrik radius 8 {{populasi.metrik.koherensi.50}} menjadi
+{{populasi.metrik.koherensi.800}} (rentang {{populasi.metrik.rentang_koherensi}}).
+Penjelasan yang paling mungkin: pada aturan topologis tiap burung tetap hanya
+mendengar 7 tetangga walaupun kawanan makin besar, sehingga informasi arah harus
+merambat melalui lebih banyak "langkah" untuk menyeragamkan kawanan yang lebih luas;
+pada aturan metrik, kawanan yang lebih rapat justru memberi lebih banyak tetangga.
 
-Pada jumlah tetangga yang setara, kedua aturan mencapai koherensi tinggi: aturan
-metrik mencapai 0,83–0,86 ketika memakai 4–9 tetangga, aturan topologis mencapai
-0,78–0,80 untuk k ≥ 7. Perbedaan yang penting bukan nilai puncaknya, melainkan
-ketahanannya: pada aturan metrik jumlah tetangga ikut berubah mengikuti kerapatan —
-dari {{metrik.vision_radius_2}} tetangga pada radius 2 sampai
-{{metrik.vision_radius_15}} tetangga pada radius 15 — sehingga perilaku kawanan
-bergeser bila populasi atau ukuran kawanan berubah. Pada aturan topologis, jumlah
-tetangga tetap {{topologis.k7}} berapa pun kerapatannya, sehingga koherensi jauh
-lebih stabil. Inilah alasan biologis mengapa jalak tampaknya memakai aturan
-topologis: aturan itu membuat perilaku kawanan tidak bergantung pada jarak dan
-kerapatan.
+Satu tanda yang mendukung keunggulan topologis muncul pada **kerapatan rendah**.
+Pada 50 dan 100 burung, metrik radius 4 hanya memakai sekitar
+{{populasi.metrik_r4.tetangga_dipakai.50:0}}–{{populasi.metrik_r4.tetangga_dipakai.100:0}}
+tetangga dan hasilnya tidak andal antar replikasi (simpangan baku
+{{populasi.metrik_r4.sd.50}} dan {{populasi.metrik_r4.sd.100}}), sedangkan
+topologis tetap {{populasi.topologis.sd.50}} dan {{populasi.topologis.sd.100}}.
+Dengan hanya 6 replikasi, temuan ini baru berupa indikasi.
+
+Jadi jawaban rumusan masalah kedua untuk model ini: aturan topologis menjamin
+**jumlah tetangga** yang tidak bergantung pada kerapatan, dan tampak lebih andal
+ketika kawanan renggang, tetapi **tidak** membuat koherensi rata-rata lebih tahan
+terhadap perubahan ukuran atau kerapatan kawanan.
+
+## Metrik versus topologis pada jumlah tetangga setara
+
+![Koherensi kedua aturan sebagai fungsi jumlah tetangga yang benar-benar dipakai (rata-rata ± simpangan baku). Koherensi kedua aturan diukur dengan radius ukur yang sama, 8 patch.](../figures/fig06-metrik-vs-topologis.png){width=70%}
+
+Koherensi pada eksperimen ini diukur dengan radius ukur tetap 8 patch untuk semua
+konfigurasi, termasuk ketika `vision-radius` divariasikan. Kalau radius ukur
+mengikuti `vision-radius`, radius kecil akan tampak sangat koheren hanya karena
+rata-rata dari sedikit vektor arah cenderung besar: arah acak dengan tiga tetangga
+pun sudah menghasilkan nilai sekitar 0,5.
+
+Dengan pengukuran yang adil, kedua aturan berada pada satu kurva yang hampir sama:
+koherensi naik seiring jumlah tetangga yang dipakai lalu mendatar. Aturan metrik
+mencapai {{metrik.koherensi.2}} dengan sekitar {{metrik.tetangga.2:0}} tetangga
+(radius 2), {{metrik.koherensi.4}} dengan {{metrik.tetangga.4:0}} tetangga (radius 4),
+dan puncak {{metrik.maks}} pada radius {{metrik.radius_maks:0}}
+({{metrik.tetangga.6:0}} tetangga). Aturan topologis sedikit lebih tinggi pada jumlah
+tetangga kecil (k = 3: {{topologis.k3}}; k = 5: {{topologis.k5}}), dan setara pada
+jumlah tetangga lebih besar. Artinya, untuk koherensi yang sama aturan topologis
+cukup memakai sedikit tetangga, sedangkan aturan metrik dengan radius default
+memproses beberapa kali lebih banyak tetangga.
 
 ## Predator dan flash expansion
 
-![Efek predator: jumlah burung tertangkap dan koherensi kawanan.](../figures/fig07-predator.png){width=95%}
+![Efek predator (6 replikasi per konfigurasi). (a) Persen burung yang tertangkap dalam 250 tick; angka pada batang adalah jumlah ekor. (b) Selisih koherensi per tick antara run dengan dan tanpa predator. (c) Selisih koherensi akhir terhadap kawanan tanpa predator yang berukuran sama (± galat baku).](../figures/fig07-predator.png){width=100%}
 
-Ketika predator dinyalakan, kawanan membuka lubang di sekitar elang lalu menutup
-kembali. Rata-rata burung yang tertangkap dalam 250 tick adalah
-{{predator.tertangkap_100}} dari 100 burung (32%), {{predator.tertangkap_300}} dari
-300 burung (17%), dan {{predator.tertangkap_600}} dari 600 burung (10,5%). Proporsi
-tangkapan turun tajam ketika kawanan membesar, walaupun jumlah absolutnya naik.
-Ini konsisten dengan *confusion effect*: predator kesulitan memilih dan mengunci
-satu target di antara banyak individu yang bergerak, sehingga kawanan besar relatif
-lebih aman bagi tiap individu.
+Rata-rata burung yang tertangkap dalam 250 tick adalah
+{{predator.tertangkap_100}} dari 100 burung ({{predator.persen.100:1}}%),
+{{predator.tertangkap_300}} dari 300 burung ({{predator.persen.300:1}}%), dan
+{{predator.tertangkap_600}} dari 600 burung ({{predator.persen.600:1}}%). Jumlah
+absolut tangkapan naik, tetapi proporsinya turun ketika kawanan membesar.
+
+Penurunan proporsi ini adalah **efek pengenceran** (*dilution effect*), bukan
+*confusion effect*. Elang di model selalu mengincar burung terdekat dan tidak pernah
+"bingung" memilih target, jadi tidak ada mekanisme kebingungan di model. Elang hanya
+bisa menangkap satu burung setiap beberapa tick, sehingga tangkapannya hampir tidak
+bergantung pada besar kawanan, dan risiko per individu otomatis mengecil ketika
+kawanan membesar. Tingkat tangkapan absolutnya juga jauh lebih tinggi daripada di
+alam, karena elang selalu lebih cepat daripada burung (0,7 vs 0,5 patch/tick) dan
+setiap kontak dalam `catch-radius` pasti berhasil. Angka tangkapan ini karena itu
+hanya bermakna sebagai perbandingan antar ukuran kawanan, bukan sebagai prediksi
+tingkat keberhasilan raptor sungguhan.
+
+Pengaruh predator terhadap koherensi **tidak konsisten**. Rata-rata selisih koherensi
+(tick 50–250) adalah {{predator.selisih_rerata_t50_250.100}} untuk 100 burung,
+{{predator.selisih_rerata_t50_250.300}} untuk 300 burung, dan
+{{predator.selisih_rerata_t50_250.600}} untuk 600 burung. Selisih mentah ini juga
+dipengaruhi faktor lain: kawanan yang diserang kehilangan anggota, dan kawanan yang
+lebih kecil memang lebih koheren (bagian sebelumnya). Setelah dibandingkan dengan
+kawanan tanpa predator yang berukuran sama, selisihnya
+{{predator.selisih_terkoreksi.100}} ± {{predator.selisih_terkoreksi_se.100}},
+{{predator.selisih_terkoreksi.300}} ± {{predator.selisih_terkoreksi_se.300}}, dan
+{{predator.selisih_terkoreksi.600}} ± {{predator.selisih_terkoreksi_se.600}}:
+semuanya dalam kisaran dua galat baku dari nol. Jadi predator tidak menurunkan
+koherensi kawanan secara keseluruhan secara terukur. *Flash expansion* — lubang
+yang terbuka di sekitar elang lalu menutup kembali — terlihat jelas pada video demo,
+tetapi efeknya lokal pada burung dalam `fear-radius` dan tidak tertangkap oleh
+koherensi rata-rata seluruh kawanan.
+
+## Kawanan memecah dan menyatu
+
+![Jumlah sub-kawanan pada run demo (600 burung, predator aktif). Sub-kawanan adalah kelompok burung yang terhubung oleh jarak < 3 patch dan beranggota minimal 30 ekor (5% populasi).](../figures/fig09-sub-kawanan.png){width=95%}
+
+Untuk mengukur pecah–menyatu, jejak posisi run demo dikelompokkan setiap tick:
+dua burung dianggap satu kelompok bila jaraknya kurang dari
+{{pecah_satu.ambang_jarak:0}} patch (sekitar 1,7 kali jarak tetangga terdekat), dan
+kelompok dihitung sebagai sub-kawanan bila beranggota minimal
+{{pecah_satu.min_anggota:0}} burung. Selama {{pecah_satu.n_tick:0}} tick, kawanan
+memecah menjadi paling banyak {{pecah_satu.maks_sub_kawanan:0}} sub-kawanan sebanyak
+{{pecah_satu.peristiwa_pecah:0}} kali, dan setiap kali menyatu kembali
+({{pecah_satu.peristiwa_menyatu:0}} peristiwa menyatu). Kawanan terpecah selama
+{{pecah_satu.persen_tick_terpecah:1}}% waktu; sisanya berupa satu kawanan utuh.
+Perilaku pecah–menyatu memang muncul, tetapi singkat dan tidak sesering pada video
+acuan.
 
 ## Kesesuaian dengan video acuan
 
-| Ciri pada video | Muncul di model | Keterangan |
+| Ciri pada video | Muncul di model | Bukti |
 |---|---|---|
-| Kawanan koheren tanpa pemimpin | ya | koherensi spasial {{baseline.polarisasi_akhir}} tanpa agen pusat |
-| Bentuk memanjang dan berubah-ubah | ya | radius girasi berfluktuasi; kawanan memutar mengelilingi roost |
-| Gelombang belokan menyebar | ya | perubahan arah menjalar lewat alignment lokal |
-| Kawanan memecah lalu menyatu | ya | terjadi pada derau tinggi dan saat predator menyerang |
-| Flash expansion saat diserang | ya | lubang di sekitar elang lalu menutup kembali |
+| Kawanan koheren tanpa pemimpin | ya | koherensi spasial {{baseline.polarisasi_akhir}} tanpa agen pusat (terukur) |
+| Bentuk berubah-ubah, berputar di atas roost | ya | vorteks: polarisasi global {{baseline.global_akhir}} sementara koherensi lokal tinggi (terukur) |
+| Kawanan memecah lalu menyatu | ya, jarang | {{pecah_satu.peristiwa_pecah:0}} kali pecah dan menyatu kembali dalam {{pecah_satu.n_tick:0}} tick (terukur, Gambar 9) |
+| Flash expansion saat diserang | ya, lokal | terlihat pada video demo; tidak tampak pada koherensi rata-rata (kualitatif) |
+| Gelombang belokan menyebar | belum diukur | perubahan arah menjalar lewat alignment lokal secara visual; kecepatan rambat tidak diukur (kualitatif) |
 
-: Perbandingan ciri pada video acuan dengan perilaku model.
+: Perbandingan ciri pada video acuan dengan perilaku model, beserta jenis buktinya.
 
 # Kesimpulan dan saran
 
 ## Kesimpulan
 
 1. Tiga aturan lokal Reynolds ditambah tarikan roost sudah cukup menghasilkan
-   kawanan yang koheren dan dinamis; tidak diperlukan kendali terpusat.
-2. Aturan topologis dengan k ≈ 7 menghasilkan koherensi yang sebanding dengan
-   aturan metrik pada jumlah tetangga setara (0,77 berbanding 0,86), dan jauh lebih
-   tahan terhadap perubahan kerapatan karena jumlah tetangganya tidak ikut berubah.
-3. Alignment adalah mekanisme utama koherensi; cohesion dan separation mengatur
-   bentuk dan kerapatan kawanan. Derau di atas ambang tertentu memecah kawanan.
-4. Kawanan besar relatif lebih sulit ditangkap predator (*confusion effect*),
-   meskipun koherensinya sedikit menurun saat serangan berlangsung.
+   kawanan yang koheren dan berputar di atas roost tanpa kendali terpusat;
+   alignment adalah syarat perlu bagi koherensi arah.
+2. Dengan aturan topologis, sekitar 5–7 tetangga terdekat sudah cukup; menambah
+   tetangga tidak lagi menambah koherensi secara berarti. Ini konsisten dengan
+   (bukan validasi langsung atas) angka 6–7 tetangga pada jalak.
+3. Pada jumlah tetangga setara, aturan metrik dan topologis menghasilkan koherensi
+   yang hampir sama. Aturan topologis menjaga jumlah tetangga tetap berapa pun
+   kerapatannya dan tampak lebih andal pada kawanan renggang, tetapi dalam model ini
+   tidak membuat koherensi rata-rata lebih tahan terhadap perubahan ukuran atau
+   kerapatan kawanan. Hipotesis pada rumusan masalah kedua hanya terdukung sebagian.
+4. Derau menurunkan koherensi secara bertahap mulai sekitar 15 derajat per tick,
+   tanpa transisi tajam pada rentang 0–30 derajat.
+5. Proporsi burung yang tertangkap turun ketika kawanan membesar (efek
+   pengenceran). Predator tidak menurunkan koherensi seluruh kawanan secara
+   terukur; *flash expansion* terjadi secara lokal di sekitar elang.
 
 ## Saran
 
 Model dapat dikembangkan ke tiga dimensi, menambahkan beberapa predator, hierarki
 peran (burung tepi versus pusat), serta memakai data lapangan untuk mengkalibrasi
-jarak antar burung. Validasi kuantitatif lebih lanjut dapat memakai data posisi 3D
-seperti pada Ballerini et al. (2008).
+jarak antar burung. Beberapa pengembangan yang langsung menjawab keterbatasan
+laporan ini: (1) memodelkan *confusion effect* secara eksplisit, misalnya peluang
+tangkap yang turun bila banyak burung berada di dekat mangsa, lalu
+membandingkannya dengan model tanpa efek tersebut; (2) mengukur koherensi lokal di
+sekitar elang dan kecepatan rambat gelombang belok; (3) menambah jumlah replikasi
+pada kerapatan rendah untuk memastikan keandalan aturan topologis. Validasi
+kuantitatif lebih lanjut dapat memakai data posisi 3D seperti pada Ballerini et al.
+(2008).
 
 # Daftar pustaka
 
@@ -418,7 +544,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 | `murmuration-code.txt` | sumber kode yang disusun menjadi `.nlogo` |
 | `analysis/build_model.py` | penyusun berkas model dari bagian-bagiannya |
 | `experiments/run_all.sh` | menjalankan seluruh eksperimen headless |
-| `analysis/verify.py` | uji verifikasi V1–V5 |
+| `analysis/verify.py` | uji verifikasi V1–V6 |
 | `analysis/analyze.py` | pengolahan tabel BehaviorSpace menjadi gambar |
 | `analysis/render_video.py` | render jejak posisi menjadi video dan potret |
 | `out/*.csv` | keluaran mentah BehaviorSpace |
