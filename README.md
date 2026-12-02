@@ -9,7 +9,7 @@ dan *flash expansion* saat diserang predator.
 
 | Berkas | Keterangan |
 |---|---|
-| `murmuration.nlogo` | model NetLogo (kode + antarmuka + 16 eksperimen BehaviorSpace: 00–09, 05b, V1–V5) |
+| `murmuration.nlogo` | model NetLogo (kode + antarmuka + 15 eksperimen BehaviorSpace) |
 | `murmuration-code.txt` | sumber kode yang disusun menjadi `.nlogo` |
 | `report/laporan.pdf` | laporan tugas besar (PDF) |
 | `report/laporan.docx` | versi Word |
@@ -61,12 +61,12 @@ python3 -m venv .venv && uv pip install --python .venv/bin/python pandas matplot
 
 ## Metrik
 
-- **koherensi spasial** (`spatial-order`) — rata-rata, atas semua burung, dari
-  seberapa searah burung itu dengan burung lain dalam radius ukur tetap 8 patch
-  (`measure-radius`, tidak ikut slider `vision-radius`). Ukuran utama, tidak
-  bergantung pada aturan interaksi.
-- **tetangga interaksi** (`mean-interacting`) — rata-rata jumlah tetangga yang
-  benar-benar dipakai aturan interaksi (k pada mode topologis).
+- **koherensi spasial** (`spatial-order`) — rata-rata keselarasan arah burung
+  dengan burung lain dalam radius `vision-radius`. Nilainya menggambarkan
+  keselarasan lokal pada skala radius itu. Dalam eksperimen radius pandang,
+  radius interaksi dan radius pengukuran berubah bersama, jadi skor pada radius
+  berbeda merangkum lingkungan dengan ukuran berbeda. Skor ini bukan ukuran
+  langsung ukuran kawanan fisik.
 - **polarisasi global** (`order-parameter`) — |rata-rata vektor arah| seluruh
   kawanan; rendah ketika kawanan berputar (vorteks).
 - **jarak tetangga terdekat** (`mean-nnd`) dan **radius girasi** (`radius-gyr`).

@@ -43,6 +43,20 @@ lintasan melengkung halus (bukan patah-patah), lalu ditambah derau acak
   burung dalam radius tertentu. `INTERACTION-RADIUS` hanya dipakai sebagai
   batas pencarian agar model tetap cepat.
 
+## METRIK KOHERENSI SPASIAL
+
+`SPATIAL-ORDER` merata-ratakan, untuk setiap burung, keselarasan arah dengan
+burung lain di dalam `VISION-RADIUS`. Karena itu, metrik ini menjelaskan
+keselarasan lokal pada skala jarak yang dipakai saat pengukuran. Pada eksperimen
+radius pandang, radius interaksi dan radius pengukuran berubah bersama. Nilai
+antar-radius menunjukkan koherensi lokal pada skala berbeda. Gunakan
+`MEAN-NEIGHBORS` untuk melihat berapa banyak tetangga yang rata-rata termasuk
+perhitungan. `SPATIAL-ORDER` sendiri tidak mengukur ukuran satu kawanan fisik.
+
+Pada mode topologis, aturan gerak memakai `TOPOLOGICAL-K` tetangga terdekat,
+sementara `SPATIAL-ORDER` tetap memakai radius `VISION-RADIUS` untuk mengukur
+koherensi.
+
 **Predator** (switch `PREDATOR?`): satu elang mengejar burung terdekat.
 Burung dalam `FEAR-RADIUS` menambahkan vektor menjauh dengan bobot
 `WEIGHT-FEAR` dan sekaligus melemahkan cohesion, sehingga kawanan memecah
@@ -57,18 +71,13 @@ rekaman murmuration yang diserang raptor.
 3. Nyalakan `TOPOLOGICAL-NEIGHBORS?` untuk membandingkan aturan topologis
    dengan aturan metrik; nyalakan `PREDATOR?` untuk melihat reaksi
    kawanan terhadap elang.
-4. Plot di bawah dunia menampilkan polarisasi global kawanan dan radius
-   girasi. Nilai polarisasi 1 berarti semua burung terbang ke arah yang
-   sama, 0 berarti arahnya acak. Karena kawanan berputar mengelilingi roost
-   (vorteks), polarisasi global wajar bernilai sedang (sekitar 0,5); ukuran
-   keteraturan yang dipakai di laporan adalah koherensi spasial
-   (`spatial-order`, radius ukur tetap 8 patch).
-5. Enam belas eksperimen BehaviorSpace sudah tersimpan di tab Tools →
-   BehaviorSpace: "00 uji cepat", "01 baseline" sampai "09 uji jalan"
-   (termasuk "05b sweep-populasi-metrik-r4"), dan
-   uji verifikasi "V1"–"V5" (uji V6 — tidak ada NaN — diperiksa oleh
-   `analysis/verify.py` atas seluruh keluaran).
-6. Untuk merekam jejak bagi video demo, jalankan di Command Center:
+4. Panel kanan menampilkan polarisasi kawanan dan radius girasi. Nilai
+   polarisasi 1 berarti semua burung terbang ke arah yang sama, 0 berarti
+   arahnya acak.
+5. Tersimpan 15 eksperimen BehaviorSpace: sepuluh skenario bernomor 00–09
+   (baseline, sweeps, predator, demo jejak, dan uji jalan) serta lima uji
+   verifikasi V1–V5.
+6. Eksperimen demo jejak menyimpan CSV ke `out/jejak.csv` dan menutupnya otomatis. Untuk merekam jejak manual, jalankan di Command Center:
 
    ```
    start-trace "out/jejak.csv"
@@ -124,9 +133,8 @@ rekaman murmuration yang diserang raptor.
 
 ## KREDIT DAN REFERENSI
 
-Model dan laporan disusun oleh Ahmad Ibrahim (13523089) dan Faqih Muhammad
-Syuhada (13523057) untuk Tugas Besar II
-Pemodelan dan Simulasi, STEI ITB.
+Model disusun oleh Ahmad Ibrahim dan Faqih Muhammad Syuhada untuk Tugas Besar II
+Pemodelan dan Simulasi.
 
 - Reynolds, C. W. (1987). Flocks, herds and schools: A distributed
   behavioral model. *SIGGRAPH '87*, 25–34.
