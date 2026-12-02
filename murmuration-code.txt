@@ -1,7 +1,7 @@
 ;; =====================================================================
 ;;  MURMURATION OF STARLINGS  —  Agent-Based Model
 ;;  Tugas Besar II  —  Pemodelan dan Simulasi
-;;  Ahmad Ibrahim
+;;  Ahmad Ibrahim (13523089), Faqih Muhammad Syuhada (13523057)
 ;; ---------------------------------------------------------------------
 ;;  Fenomena acuan: video "Birds Swarm" (edunex, TUBES-2) — ribuan
 ;;  burung bergerak sebagai satu kawanan koheren tanpa pemimpin,

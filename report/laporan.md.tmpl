@@ -1,7 +1,9 @@
 ---
 title: "Simulasi Berbasis Agen untuk Murmuration Burung Bintang dengan Aturan Interaksi Topologis"
 subtitle: "Tugas Besar II — Pemodelan dan Simulasi"
-author: "Ahmad Ibrahim — 13523089"
+author:
+  - "Ahmad Ibrahim — 13523089"
+  - "Faqih Muhammad Syuhada — 13523057"
 date: |
   | Sekolah Teknik Elektro dan Informatika
   | Institut Teknologi Bandung

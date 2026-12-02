@@ -1,7 +1,7 @@
 ;; =====================================================================
 ;;  MURMURATION OF STARLINGS  —  Agent-Based Model
 ;;  Tugas Besar II  —  Pemodelan dan Simulasi
-;;  Ahmad Ibrahim
+;;  Ahmad Ibrahim (13523089), Faqih Muhammad Syuhada (13523057)
 ;; ---------------------------------------------------------------------
 ;;  Fenomena acuan: video "Birds Swarm" (edunex, TUBES-2) — ribuan
 ;;  burung bergerak sebagai satu kawanan koheren tanpa pemimpin,
@@ -920,7 +920,8 @@ rekaman murmuration yang diserang raptor.
 
 ## KREDIT DAN REFERENSI
 
-Model dan laporan disusun oleh Ahmad Ibrahim (13523089) untuk Tugas Besar II
+Model dan laporan disusun oleh Ahmad Ibrahim (13523089) dan Faqih Muhammad
+Syuhada (13523057) untuk Tugas Besar II
 Pemodelan dan Simulasi, STEI ITB.
 
 - Reynolds, C. W. (1987). Flocks, herds and schools: A distributed
