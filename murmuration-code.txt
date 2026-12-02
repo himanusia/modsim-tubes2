@@ -340,13 +340,18 @@ to trace-tick
   ]
 end
 to go-trace
+  go-trace-sampai 420
+end
+
+to go-trace-sampai [ batas ]
+  ;; dipakai 08a/08b: satu langkah + rekam jejak; berkas ditutup saat tick = batas
   if not any? birds [
     stop-trace
     stop
   ]
   go
   trace-tick
-  if ticks >= 420 [ stop-trace ]
+  if ticks >= batas [ stop-trace ]
 end
 
 to stop-trace

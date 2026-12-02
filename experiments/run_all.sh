@@ -26,5 +26,8 @@ run "05b sweep-populasi-metrik-r4" out/05b-sweep-populasi-metrik-r4.csv
 run "06 sweep-radius-pandang"  out/06-sweep-radius.csv
 run "07 predator"              out/07-predator.csv
 run "08 demo jejak"            out/08-demo.csv
+rm -f out/jejak-a.csv out/jejak-b.csv
+run "08a video vorteks"          out/08a-demo.csv
+run "08b video predator"         out/08b-demo.csv
 run "09 uji jalan"             out/09-uji-jalan.csv
 echo "SELESAI (uji verifikasi V1-V6: .venv/bin/python analysis/verify.py)"

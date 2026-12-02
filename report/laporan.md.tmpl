@@ -204,9 +204,9 @@ sehingga kawanan memecah sesaat (*flash expansion*) lalu menyatu kembali.
 
 ## Rancangan eksperimen
 
-Sembilan eksperimen BehaviorSpace utama dijalankan headless dengan {{n_replikasi}}
+Sebelas eksperimen BehaviorSpace utama dijalankan headless dengan {{n_replikasi}}
 benih acak berbeda per konfigurasi (6 benih untuk sweep yang berat). Semua
-eksperimen berjalan 250 tick kecuali baseline (400 tick) dan demo (420 tick):
+eksperimen berjalan 250 tick kecuali baseline (400 tick) dan run demo (300–420 tick):
 
 | Eksperimen | Yang divariasikan | Metrik |
 |---|---|---|
@@ -218,7 +218,8 @@ eksperimen berjalan 250 tick kecuali baseline (400 tick) dan demo (420 tick):
 | 05b sweep-populasi | `population` 50–800, metrik radius 4 | koherensi, tetangga interaksi, radius, NND |
 | 06 sweep-radius | `vision-radius` 2–15 (mode metrik) | koherensi, tetangga interaksi |
 | 07 predator | `predator?` × `population`, direkam tiap tick | tertangkap, jumlah burung, koherensi |
-| 08 demo | jalur terbang 600 burung, predator aktif | jejak posisi untuk video dan analisis pecah–menyatu |
+| 08 demo | jalur terbang 600 burung, predator aktif, 420 tick | jejak posisi untuk analisis pecah–menyatu |
+| 08a / 08b video | 600 burung tanpa predator (400 tick) / dengan predator (300 tick) | jejak posisi untuk video demo dan Gambar 2 |
 
 : Rancangan eksperimen BehaviorSpace. Selain itu tersedia "00 uji cepat", "09 uji jalan" (bukti model berjalan), dan uji verifikasi V1–V5.
 
@@ -549,5 +550,6 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 | `analysis/verify.py` | uji verifikasi V1–V6 |
 | `analysis/analyze.py` | pengolahan tabel BehaviorSpace menjadi gambar |
 | `analysis/render_video.py` | render jejak posisi menjadi video dan potret |
+| `analysis/make_demo.sh` | menyusun video demo dan GIF dari run 08a dan 08b |
 | `out/*.csv` | keluaran mentah BehaviorSpace |
 | `figures/*.png` | gambar untuk laporan |

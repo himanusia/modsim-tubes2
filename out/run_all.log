@@ -8,6 +8,8 @@
    baris:      137
 == 05 sweep-populasi -> out/05-sweep-populasi.csv
    baris:       79
+== 05b sweep-populasi-metrik-r4 -> out/05b-sweep-populasi-metrik-r4.csv
+   baris:       43
 == 06 sweep-radius-pandang -> out/06-sweep-radius.csv
    baris:       61
 == 07 predator -> out/07-predator.csv

@@ -46,15 +46,15 @@ lintasan melengkung halus (bukan patah-patah), lalu ditambah derau acak
 ## METRIK KOHERENSI SPASIAL
 
 `SPATIAL-ORDER` merata-ratakan, untuk setiap burung, keselarasan arah dengan
-burung lain di dalam `VISION-RADIUS`. Karena itu, metrik ini menjelaskan
-keselarasan lokal pada skala jarak yang dipakai saat pengukuran. Pada eksperimen
-radius pandang, radius interaksi dan radius pengukuran berubah bersama. Nilai
-antar-radius menunjukkan koherensi lokal pada skala berbeda. Gunakan
-`MEAN-NEIGHBORS` untuk melihat berapa banyak tetangga yang rata-rata termasuk
-perhitungan. `SPATIAL-ORDER` sendiri tidak mengukur ukuran satu kawanan fisik.
+burung lain di dalam radius ukur tetap 8 patch (`MEASURE-RADIUS`). Karena itu,
+metrik ini menjelaskan keselarasan lokal pada skala jarak itu. Pada eksperimen
+radius pandang, hanya radius interaksi yang berubah; radius pengukuran tetap,
+sehingga nilai antar-radius dapat dibandingkan langsung. Gunakan
+`MEAN-INTERACTING` untuk melihat berapa banyak tetangga yang rata-rata dipakai
+aturan interaksi. `SPATIAL-ORDER` sendiri tidak mengukur ukuran satu kawanan fisik.
 
 Pada mode topologis, aturan gerak memakai `TOPOLOGICAL-K` tetangga terdekat,
-sementara `SPATIAL-ORDER` tetap memakai radius `VISION-RADIUS` untuk mengukur
+sementara `SPATIAL-ORDER` tetap memakai radius ukur 8 patch untuk mengukur
 koherensi.
 
 **Predator** (switch `PREDATOR?`): satu elang mengejar burung terdekat.
@@ -74,9 +74,9 @@ rekaman murmuration yang diserang raptor.
 4. Panel kanan menampilkan polarisasi kawanan dan radius girasi. Nilai
    polarisasi 1 berarti semua burung terbang ke arah yang sama, 0 berarti
    arahnya acak.
-5. Tersimpan 15 eksperimen BehaviorSpace: sepuluh skenario bernomor 00–09
-   (baseline, sweeps, predator, demo jejak, dan uji jalan) serta lima uji
-   verifikasi V1–V5.
+5. Tersimpan 18 eksperimen BehaviorSpace: tiga belas skenario bernomor 00–09
+   (baseline, sweeps termasuk 05b, predator, demo jejak 08/08a/08b, dan uji
+   jalan) serta lima uji verifikasi V1–V5.
 6. Eksperimen demo jejak menyimpan CSV ke `out/jejak.csv` dan menutupnya otomatis. Untuk merekam jejak manual, jalankan di Command Center:
 
    ```

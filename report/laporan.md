@@ -204,9 +204,9 @@ sehingga kawanan memecah sesaat (*flash expansion*) lalu menyatu kembali.
 
 ## Rancangan eksperimen
 
-Sembilan eksperimen BehaviorSpace utama dijalankan headless dengan 10
+Sebelas eksperimen BehaviorSpace utama dijalankan headless dengan 10
 benih acak berbeda per konfigurasi (6 benih untuk sweep yang berat). Semua
-eksperimen berjalan 250 tick kecuali baseline (400 tick) dan demo (420 tick):
+eksperimen berjalan 250 tick kecuali baseline (400 tick) dan run demo (300–420 tick):
 
 | Eksperimen | Yang divariasikan | Metrik |
 |---|---|---|
@@ -218,7 +218,8 @@ eksperimen berjalan 250 tick kecuali baseline (400 tick) dan demo (420 tick):
 | 05b sweep-populasi | `population` 50–800, metrik radius 4 | koherensi, tetangga interaksi, radius, NND |
 | 06 sweep-radius | `vision-radius` 2–15 (mode metrik) | koherensi, tetangga interaksi |
 | 07 predator | `predator?` × `population`, direkam tiap tick | tertangkap, jumlah burung, koherensi |
-| 08 demo | jalur terbang 600 burung, predator aktif | jejak posisi untuk video dan analisis pecah–menyatu |
+| 08 demo | jalur terbang 600 burung, predator aktif, 420 tick | jejak posisi untuk analisis pecah–menyatu |
+| 08a / 08b video | 600 burung tanpa predator (400 tick) / dengan predator (300 tick) | jejak posisi untuk video demo dan Gambar 2 |
 
 : Rancangan eksperimen BehaviorSpace. Selain itu tersedia "00 uji cepat", "09 uji jalan" (bukti model berjalan), dan uji verifikasi V1–V5.
 
@@ -251,7 +252,7 @@ Hasil pengujian (dijalankan dengan `analysis/verify.py`):
 | V2 | lulus | NND 0.80 -> 48.99 patch (separation-radius 2,5) |
 | V3 | lulus | beda arah 30.0° -> 0.0° (seharusnya menyusut ke 0) |
 | V4 | lulus | jumlah burung 300 (populasi 300) |
-| V5 | lulus | tertangkap 29, sisa 21 dari 50 |
+| V5 | lulus | tertangkap 24, sisa 26 dari 50 |
 | V6 | lulus | 0 sel NaN pada seluruh keluaran eksperimen |
 
 **Validasi** dilakukan dua tahap. Pertama, validasi kualitatif: membandingkan pola
@@ -302,11 +303,11 @@ selanjutnya memakai koherensi spasial, bukan polarisasi global.
 Koherensi naik tajam dari 0,451 pada k = 1 menjadi 0,670 pada
 k = 3, lalu mendatar mulai sekitar k = 5: untuk k = 5–15 rata-ratanya
 0,785, dengan nilai per k berkisar
-0,701–0,833. Kurva pada dataran ini
+0,701–0,820. Kurva pada dataran ini
 tidak monoton (misalnya k = 5: 0,789, k = 6: 0,701,
-k = 7: 0,776, k = 14: 0,833); selisih antar k di dataran
-sebanding dengan galat baku rata-rata (sekitar 0,022, simpangan baku
-antar replikasi sekitar 0,069), sehingga lonjakan kecil itu
+k = 7: 0,776, k = 14: 0,820); selisih antar k di dataran
+sebanding dengan galat baku rata-rata (sekitar 0,021, simpangan baku
+antar replikasi sekitar 0,067), sehingga lonjakan kecil itu
 adalah variasi acak, bukan efek k. Kesimpulannya: dalam model ini beberapa tetangga
 terdekat (sekitar 5–7) sudah cukup, dan menambah tetangga tidak lagi menambah
 koherensi secara berarti.
@@ -321,10 +322,10 @@ lain (derau, bobot, kecepatan) yang tidak dikalibrasi terhadap data jalak.
 ![Koherensi menurun saat derau diperbesar.](../figures/fig03-sweep-noise.png){width=70%}
 
 Untuk derau 0–10 derajat per tick koherensi praktis datar (rata-rata
-0,757); pada derau 12 derajat koherensi masih 0,718. Penurunan
+0,763); pada derau 12 derajat koherensi masih 0,725. Penurunan
 yang melebihi dua galat baku dari dataran itu baru muncul pada derau
-15 derajat (0,657), lalu berlanjut bertahap:
-0,644 pada 20 derajat dan 0,500 pada 30 derajat. Tidak ada
+15 derajat (0,647), lalu berlanjut bertahap:
+0,644 pada 20 derajat dan 0,512 pada 30 derajat. Tidak ada
 transisi tajam di dalam rentang yang diuji: derau memperlemah koherensi secara
 gradual, bukan mematahkannya sekaligus. Pola ini sejalan dengan model Vicsek, yang
 juga menunjukkan penurunan keteraturan seiring bertambahnya derau, dengan titik
@@ -336,8 +337,8 @@ kritis yang bergantung pada kerapatan dan jumlah tetangga.
 
 Tanpa alignment (bobot 0), koherensi hanya 0,183. Kawanan baru
 terbentuk ketika bobot alignment dinaikkan: 0,274 pada bobot 0,25
-dan 0,482 pada bobot 0,5. Koherensi terus naik sampai
-0,941 pada bobot 3, jadi alignment yang lebih kuat selalu menambah
+dan 0,481 pada bobot 0,5. Koherensi terus naik sampai
+0,936 pada bobot 3, jadi alignment yang lebih kuat selalu menambah
 keteraturan pada rentang yang diuji. Dengan bobot cohesion dan separation tetap
 pada nilai default, cohesion dan separation saja tidak menghasilkan kawanan yang
 searah: alignment adalah syarat perlu bagi koherensi arah. Peran cohesion dan
@@ -360,8 +361,8 @@ ikut kerapatan: 5,2 sampai
 76,6 pada radius 8.
 
 Namun **koherensi rata-rata aturan topologis tidak lebih stabil**. Dari 50 ke 800
-burung koherensi topologis turun 0,885 menjadi
-0,666 (rentang 0,219),
+burung koherensi topologis turun 0,850 menjadi
+0,666 (rentang 0,184),
 sedangkan metrik radius 4 turun 0,827 menjadi
 0,715 (rentang 0,112)
 dan metrik radius 8 0,929 menjadi
@@ -376,7 +377,7 @@ Pada 50 dan 100 burung, metrik radius 4 hanya memakai sekitar
 5–6
 tetangga dan hasilnya tidak andal antar replikasi (simpangan baku
 0,148 dan 0,127), sedangkan
-topologis tetap 0,046 dan 0,080.
+topologis tetap 0,028 dan 0,078.
 Dengan hanya 6 replikasi, temuan ini baru berupa indikasi.
 
 Jadi jawaban rumusan masalah kedua untuk model ini: aturan topologis menjamin
@@ -410,8 +411,8 @@ memproses beberapa kali lebih banyak tetangga.
 ![Efek predator (6 replikasi per konfigurasi). (a) Persen burung yang tertangkap dalam 250 tick; angka pada batang adalah jumlah ekor. (b) Selisih koherensi per tick antara run dengan dan tanpa predator. (c) Selisih koherensi akhir terhadap kawanan tanpa predator yang berukuran sama (± galat baku).](../figures/fig07-predator.png){width=100%}
 
 Rata-rata burung yang tertangkap dalam 250 tick adalah
-31,8 dari 100 burung (31,8%),
-50,8 dari 300 burung (16,9%), dan
+32,5 dari 100 burung (32,5%),
+50,7 dari 300 burung (16,9%), dan
 63,3 dari 600 burung (10,6%). Jumlah
 absolut tangkapan naik, tetapi proporsinya turun ketika kawanan membesar.
 
@@ -427,14 +428,14 @@ hanya bermakna sebagai perbandingan antar ukuran kawanan, bukan sebagai prediksi
 tingkat keberhasilan raptor sungguhan.
 
 Pengaruh predator terhadap koherensi **tidak konsisten**. Rata-rata selisih koherensi
-(tick 50–250) adalah 0,037 untuk 100 burung,
--0,013 untuk 300 burung, dan
+(tick 50–250) adalah 0,065 untuk 100 burung,
+-0,012 untuk 300 burung, dan
 0,029 untuk 600 burung. Selisih mentah ini juga
 dipengaruhi faktor lain: kawanan yang diserang kehilangan anggota, dan kawanan yang
 lebih kecil memang lebih koheren (bagian sebelumnya). Setelah dibandingkan dengan
 kawanan tanpa predator yang berukuran sama, selisihnya
-0,009 ± 0,021,
--0,048 ± 0,033, dan
+0,010 ± 0,015,
+-0,043 ± 0,035, dan
 0,005 ± 0,022:
 semuanya dalam kisaran dua galat baku dari nol. Jadi predator tidak menurunkan
 koherensi kawanan secara keseluruhan secara terukur. *Flash expansion* — lubang
@@ -556,5 +557,6 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 | `analysis/verify.py` | uji verifikasi V1–V6 |
 | `analysis/analyze.py` | pengolahan tabel BehaviorSpace menjadi gambar |
 | `analysis/render_video.py` | render jejak posisi menjadi video dan potret |
+| `analysis/make_demo.sh` | menyusun video demo dan GIF dari run 08a dan 08b |
 | `out/*.csv` | keluaran mentah BehaviorSpace |
 | `figures/*.png` | gambar untuk laporan |
