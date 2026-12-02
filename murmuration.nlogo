@@ -1,7 +1,7 @@
 ;; =====================================================================
 ;;  MURMURATION OF STARLINGS  —  Agent-Based Model
 ;;  Tugas Besar II  —  Pemodelan dan Simulasi
-;;  Ahmad Ibrahim
+;;  Ahmad Ibrahim, Faqih Muhammad Syuhada
 ;; ---------------------------------------------------------------------
 ;;  Fenomena acuan: video "Birds Swarm" (edunex, TUBES-2) — ribuan
 ;;  burung bergerak sebagai satu kawanan koheren tanpa pemimpin,
@@ -54,9 +54,9 @@ breed [falcons falcon]
 ;; ---------------------------------------------------------------------
 to setup
   clear-all
-  ;; langit senja: latar abu-biru tua supaya siluet burung terlihat.
+  ;; langit senja: latar biru gelap supaya siluet burung putih terlihat.
   ;; diwarnai SEBELUM random-seed supaya urutan bilangan acak tidak bergeser
-  ask patches [ set pcolor 4.5 ]
+  ask patches [ set pcolor 104.5 ]
   random-seed run-seed
   set roost-x 0
   set roost-y 0
@@ -206,14 +206,20 @@ to-report neighbors-of-bird
   ifelse not topological-neighbors? [
     report other birds in-radius vision-radius
   ] [
-    ;; topological: k tetangga terdekat; cutoff INTERACTION-RADIUS hanya
-    ;; dipakai untuk mempercepat pencarian, bukan sebagai definisi
-    let cand other birds in-radius interaction-radius
-    ;; min-n-of menuntut k <= jumlah kandidat, jadi k dibatasi dulu
-    ifelse any? cand [
-      report min-n-of (min list topological-k (count cand)) cand [distance myself]
-    ] [
+    let all-cand other birds
+    let k min list topological-k (count all-cand)
+    ifelse k = 0 [
       report no-turtles
+    ] [
+      let near-cand all-cand in-radius interaction-radius
+      ;; Jika radius pencarian menemukan sedikitnya k kandidat, semuanya
+      ;; pasti lebih dekat daripada agen di luar radius. Jika kurang, cari
+      ;; pada seluruh kawanan agar mode ini tetap memilih k terdekat.
+      ifelse count near-cand >= k [
+        report min-n-of k near-cand [distance myself]
+      ] [
+        report min-n-of k all-cand [distance myself]
+      ]
     ]
   ]
 end
@@ -318,6 +324,15 @@ to trace-tick
   if predator? [
     ask falcons [ file-print (word ticks "," xcor "," ycor "," heading ",elang") ]
   ]
+end
+to go-trace
+  if not any? birds [
+    stop-trace
+    stop
+  ]
+  go
+  trace-tick
+  if ticks >= 420 [ stop-trace ]
 end
 
 to stop-trace
@@ -823,6 +838,20 @@ lintasan melengkung halus (bukan patah-patah), lalu ditambah derau acak
   burung dalam radius tertentu. `INTERACTION-RADIUS` hanya dipakai sebagai
   batas pencarian agar model tetap cepat.
 
+## METRIK KOHERENSI SPASIAL
+
+`SPATIAL-ORDER` merata-ratakan, untuk setiap burung, keselarasan arah dengan
+burung lain di dalam `VISION-RADIUS`. Karena itu, metrik ini menjelaskan
+keselarasan lokal pada skala jarak yang dipakai saat pengukuran. Pada eksperimen
+radius pandang, radius interaksi dan radius pengukuran berubah bersama. Nilai
+antar-radius menunjukkan koherensi lokal pada skala berbeda. Gunakan
+`MEAN-NEIGHBORS` untuk melihat berapa banyak tetangga yang rata-rata termasuk
+perhitungan. `SPATIAL-ORDER` sendiri tidak mengukur ukuran satu kawanan fisik.
+
+Pada mode topologis, aturan gerak memakai `TOPOLOGICAL-K` tetangga terdekat,
+sementara `SPATIAL-ORDER` tetap memakai radius `VISION-RADIUS` untuk mengukur
+koherensi.
+
 **Predator** (switch `PREDATOR?`): satu elang mengejar burung terdekat.
 Burung dalam `FEAR-RADIUS` menambahkan vektor menjauh dengan bobot
 `WEIGHT-FEAR` dan sekaligus melemahkan cohesion, sehingga kawanan memecah
@@ -840,10 +869,10 @@ rekaman murmuration yang diserang raptor.
 4. Panel kanan menampilkan polarisasi kawanan dan radius girasi. Nilai
    polarisasi 1 berarti semua burung terbang ke arah yang sama, 0 berarti
    arahnya acak.
-5. Sembilan eksperimen BehaviorSpace sudah tersimpan di tab Tools →
-   BehaviorSpace: "01 baseline" sampai "08 demo jejak", ditambah uji
-   verifikasi "V1"–"V5".
-6. Untuk merekam jejak bagi video demo, jalankan di Command Center:
+5. Tersimpan 15 eksperimen BehaviorSpace: sepuluh skenario bernomor 00–09
+   (baseline, sweeps, predator, demo jejak, dan uji jalan) serta lima uji
+   verifikasi V1–V5.
+6. Eksperimen demo jejak menyimpan CSV ke `out/jejak.csv` dan menutupnya otomatis. Untuk merekam jejak manual, jalankan di Command Center:
 
    ```
    start-trace "out/jejak.csv"
@@ -898,7 +927,7 @@ rekaman murmuration yang diserang raptor.
 
 ## KREDIT DAN REFERENSI
 
-Model dan laporan disusun oleh Ahmad Ibrahim untuk Tugas Besar II
+Model disusun oleh Ahmad Ibrahim dan Faqih Muhammad Syuhada untuk Tugas Besar II
 Pemodelan dan Simulasi.
 
 - Reynolds, C. W. (1987). Flocks, herds and schools: A distributed
@@ -910,6 +939,7 @@ Pemodelan dan Simulasi.
   *PNAS*, 107(26), 11865–11870.
 - Wilensky, U. (1999). NetLogo Flocking model. Center for Connected
   Learning, Northwestern University.
+
 @#$#@#$#@
 default
 true
@@ -1242,6 +1272,9 @@ NetLogo 7.0.4
     <metric>order-parameter</metric>
     <metric>mean-nnd</metric>
     <metric>radius-gyr</metric>
+    <enumeratedValueSet variable="topological-neighbors?">
+      <value value="true"/>
+    </enumeratedValueSet>
     <enumeratedValueSet variable="topological-k">
       <value value="1"/>
       <value value="2"/>
@@ -1397,7 +1430,7 @@ NetLogo 7.0.4
   </experiment>
   <experiment name="08 demo jejak" repetitions="1" runMetricsEveryStep="true">
     <setup>setup start-trace "out/jejak.csv"</setup>
-    <go>go trace-tick</go>
+    <go>go-trace</go>
     <timeLimit steps="420"/>
     <metric>spatial-order</metric>
     <enumeratedValueSet variable="population">
@@ -1558,4 +1591,3 @@ Line -7500403 true 150 150 210 180
 @#$#@#$#@
 0
 @#$#@#$#@
-

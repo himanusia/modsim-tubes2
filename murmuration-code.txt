@@ -1,7 +1,7 @@
 ;; =====================================================================
 ;;  MURMURATION OF STARLINGS  —  Agent-Based Model
 ;;  Tugas Besar II  —  Pemodelan dan Simulasi
-;;  Ahmad Ibrahim
+;;  Ahmad Ibrahim, Faqih Muhammad Syuhada
 ;; ---------------------------------------------------------------------
 ;;  Fenomena acuan: video "Birds Swarm" (edunex, TUBES-2) — ribuan
 ;;  burung bergerak sebagai satu kawanan koheren tanpa pemimpin,
@@ -54,9 +54,9 @@ breed [falcons falcon]
 ;; ---------------------------------------------------------------------
 to setup
   clear-all
-  ;; langit senja: latar abu-biru tua supaya siluet burung terlihat.
+  ;; langit senja: latar biru gelap supaya siluet burung putih terlihat.
   ;; diwarnai SEBELUM random-seed supaya urutan bilangan acak tidak bergeser
-  ask patches [ set pcolor 4.5 ]
+  ask patches [ set pcolor 104.5 ]
   random-seed run-seed
   set roost-x 0
   set roost-y 0
@@ -206,14 +206,20 @@ to-report neighbors-of-bird
   ifelse not topological-neighbors? [
     report other birds in-radius vision-radius
   ] [
-    ;; topological: k tetangga terdekat; cutoff INTERACTION-RADIUS hanya
-    ;; dipakai untuk mempercepat pencarian, bukan sebagai definisi
-    let cand other birds in-radius interaction-radius
-    ;; min-n-of menuntut k <= jumlah kandidat, jadi k dibatasi dulu
-    ifelse any? cand [
-      report min-n-of (min list topological-k (count cand)) cand [distance myself]
-    ] [
+    let all-cand other birds
+    let k min list topological-k (count all-cand)
+    ifelse k = 0 [
       report no-turtles
+    ] [
+      let near-cand all-cand in-radius interaction-radius
+      ;; Jika radius pencarian menemukan sedikitnya k kandidat, semuanya
+      ;; pasti lebih dekat daripada agen di luar radius. Jika kurang, cari
+      ;; pada seluruh kawanan agar mode ini tetap memilih k terdekat.
+      ifelse count near-cand >= k [
+        report min-n-of k near-cand [distance myself]
+      ] [
+        report min-n-of k all-cand [distance myself]
+      ]
     ]
   ]
 end
@@ -318,6 +324,15 @@ to trace-tick
   if predator? [
     ask falcons [ file-print (word ticks "," xcor "," ycor "," heading ",elang") ]
   ]
+end
+to go-trace
+  if not any? birds [
+    stop-trace
+    stop
+  ]
+  go
+  trace-tick
+  if ticks >= 420 [ stop-trace ]
 end
 
 to stop-trace
