@@ -1,4 +1,3 @@
-$document-metadata.latex()$
 $passoptions.latex()$
 \documentclass[
 $for(babel-otherlangs)$
@@ -39,6 +38,16 @@ $endif$
 $fonts.latex()$
 $font-settings.latex()$
 $common.latex()$
+\usepackage{float}
+\floatplacement{figure}{H}
+\lstset{
+  basicstyle=\footnotesize\ttfamily,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  literate={—}{{\textemdash}}1
+}
 $for(header-includes)$
 $header-includes$
 $endfor$
@@ -78,7 +87,27 @@ $if(has-frontmatter)$
 \frontmatter
 $endif$
 $if(title)$
+$if(cover-logo)$
+\begin{center}
+  \vspace*{1.2cm}
+  {\LARGE $title$\par}
+  \vspace{0.5em}
+  {\large $subtitle$\par}
+  \vspace{2.3cm}
+  \includegraphics[width=6cm]{$cover-logo$}\par
+  \vspace{3.2cm}
+  Disusun oleh\par
+  \vspace{0.5cm}
+  $for(author)$
+  $author$\par
+  \vspace{0.4cm}
+  $endfor$
+  \vspace{0.9cm}
+  $date$\par
+\end{center}
+$else$
 \maketitle
+$endif$
 $if(abstract)$
 \begin{abstract}
 $abstract$

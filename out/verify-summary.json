@@ -7,7 +7,7 @@
   {
     "uji": "V2",
     "lulus": true,
-    "pesan": "NND 0.80 -> 48.99 patch (separation-radius 3)"
+    "pesan": "NND 0.80 -> 48.99 patch (separation-radius 2,5)"
   },
   {
     "uji": "V3",
@@ -22,7 +22,7 @@
   {
     "uji": "V5",
     "lulus": true,
-    "pesan": "tertangkap 29, sisa 21 dari 50"
+    "pesan": "tertangkap 24, sisa 26 dari 50"
   },
   {
     "uji": "V6",

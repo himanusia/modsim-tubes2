@@ -2,9 +2,9 @@
 """Mengolah keluaran BehaviorSpace menjadi gambar dan ringkasan angka.
 
 Ukuran koherensi utama adalah **spatial-order**: rata-rata, atas semua burung,
-dari seberapa searah burung itu dengan burung-burung lain dalam radius pandangnya.
-Ukuran ini tidak bergantung pada aturan interaksi yang dipakai, sehingga adil
-untuk membandingkan aturan metrik dan topologis.
+dari panjang rata-rata vektor arah tetangga dalam radius pandang. Definisi
+metrik sama pada kedua aturan interaksi dengan radius pengukuran yang sama.
+Pada sweep radius pandang, radius interaksi dan radius pengukuran ikut berubah.
 
 Polarisasi global (order-parameter) tetap dilaporkan, tetapi nilainya rendah
 ketika kawanan berputar mengelilingi roost (vorteks), karena burung di sisi
@@ -90,7 +90,7 @@ if df is not None:
     ax[1].set_xlabel("tick")
     ax[1].set_ylabel("polarisasi global")
     ax[1].set_ylim(0, 1.02)
-    ax[1].set_title("(b) Polarisasi global (vorteks)")
+    ax[1].set_title("(b) Polarisasi global")
 
     ax[2].plot(m_r.index, m_r, color=HIJAU, lw=1.6)
     ax[2].fill_between(m_r.index, m_r - s_r, m_r + s_r, color=HIJAU, alpha=0.2)
@@ -246,14 +246,14 @@ if d_met is not None and d_top is not None:
     fig, ax = plt.subplots(figsize=(5.8, 3.7))
     ax.errorbar(gm[("mean-neighbors", "mean")], gm[("spatial-order", "mean")],
                 yerr=gm[("spatial-order", "std")], marker="s", ms=4, lw=1.4,
-                color=MERAH, capsize=2.5, label="aturan metrik (radius tetap)")
+                color=MERAH, capsize=2.5, label="metrik (radius bervariasi)")
     ax.errorbar(gt.index, gt["mean"], yerr=gt["std"], marker="o", ms=4, lw=1.4,
                 color=BIRU, capsize=2.5, label="aturan topologis (k terdekat)")
     ax.axvspan(6, 7, color="#f6ad55", alpha=0.25, lw=0)
-    ax.set_xlabel("jumlah tetangga yang benar-benar dipakai")
+    ax.set_xlabel("rata-rata tetangga (metrik) atau k (topologis)")
     ax.set_ylabel("koherensi spasial")
     ax.set_ylim(0, 1.02)
-    ax.set_title("Metrik vs topologis pada jumlah tetangga setara")
+    ax.set_title("Uji radius metrik dan jumlah tetangga topologis")
     ax.legend(frameon=False, fontsize=7.5, loc="lower right")
     simpan(fig, "fig06-metrik-vs-topologis.png")
 
@@ -283,7 +283,7 @@ if df is not None:
               alpha=0.85, capsize=3)
     ax[0].set_xlabel("populasi burung")
     ax[0].set_ylabel("burung tertangkap (250 tick)")
-    ax[0].set_title("(a) Efek kebingungan kawanan")
+    ax[0].set_title("(a) Jumlah tangkapan")
 
     x = np.arange(len(pop))
     ax[1].bar(x - 0.2, pol_t, width=0.4, color=BIRU, alpha=0.85, label="tanpa predator")

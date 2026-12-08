@@ -4,9 +4,11 @@
 Setiap uji memeriksa satu perilaku yang harus dipenuhi oleh aturan model,
 sehingga kesalahan pada aturan (bukan hanya pada tampilan) langsung terlihat.
 
-Pemakaian: .venv/bin/python analysis/verify.py
+Pemakaian: python analysis/verify.py [--existing]
+Gunakan --existing jika tabel V1–V5 sudah diekspor dari BehaviorSpace.
 """
 
+import argparse
 import json
 import os
 import subprocess
@@ -17,6 +19,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--existing", action="store_true")
+args = parser.parse_args()
 NETLOGO = "/Applications/NetLogo 7.0.4/netlogo-headless.sh"
 ENV = {**os.environ,
        "JAVA_HOME": "/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"}
@@ -31,10 +36,11 @@ UJI = {
 
 
 def jalankan(nama, keluar):
-    subprocess.run([NETLOGO, "--headless", "--model", "murmuration.nlogo",
-                    "--experiment", nama, "--table", str(keluar)],
-                   cwd=ROOT, env=ENV, check=True,
-                   capture_output=True, text=True, timeout=600)
+    if not args.existing:
+        subprocess.run([NETLOGO, "--headless", "--model", "murmuration.nlogo",
+                        "--experiment", nama, "--table", str(keluar)],
+                       cwd=ROOT, env=ENV, check=True,
+                       capture_output=True, text=True, timeout=600)
     return pd.read_csv(keluar, skiprows=6)
 
 
@@ -61,7 +67,7 @@ df = jalankan(UJI["V2"], OUT / "verify-v2.csv")
 nnd = df["mean-nnd"]
 periksa("V2", bool(nnd.iloc[-1] > nnd.iloc[0] and nnd.iloc[-1] >= 2.5),
         f"NND {nnd.iloc[0]:.2f} -> {nnd.iloc[-1]:.2f} patch "
-        f"(separation-radius 3)")
+        f"(separation-radius 2,5)")
 
 # ---------------- V3: dua burung menyelaraskan arah ----------------
 df = jalankan(UJI["V3"], OUT / "verify-v3.csv")
@@ -95,7 +101,7 @@ periksa("V6", na == 0, f"{na} sel NaN pada seluruh keluaran eksperimen")
 
 (OUT / "verify-summary.json").write_text(json.dumps(
     [{"uji": u, "lulus": bool(l), "pesan": p} for u, l, p in hasil],
-    indent=2, ensure_ascii=False))
+    indent=2, ensure_ascii=False), encoding="utf-8")
 
 gagal = [h for h in hasil if not h[1]]
 print()

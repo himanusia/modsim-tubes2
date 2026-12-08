@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Menyusun laporan: templat markdown + angka dari out/summary.json -> PDF/DOCX.
-
-Semua angka di laporan berasal dari keluaran BehaviorSpace; tidak ada angka
-yang ditulis manual.
-"""
+"""Membangun Markdown, PDF, dan DOCX dari templat, data, dan kode model."""
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -17,7 +14,7 @@ REPORT = ROOT / "report"
 TMPL = REPORT / "laporan.md.tmpl"
 MD = REPORT / "laporan.md"
 
-summary = json.loads((ROOT / "out" / "summary.json").read_text())
+summary = json.loads((ROOT / "out" / "summary.json").read_text(encoding="utf-8"))
 
 
 def angka(x, n=3):
@@ -60,17 +57,27 @@ vals = {
     "populasi.polarisasi_800": angka(summary["populasi"]["polarisasi"]["800"]),
     "populasi.radius_50": angka(summary["populasi"]["radius"]["50"], 1),
     "populasi.radius_800": angka(summary["populasi"]["radius"]["800"], 1),
-    "metrik.vision_radius_2": angka(summary["metrik"]["vision_radius"]["2.0"], 0),
-    "metrik.vision_radius_15": angka(summary["metrik"]["vision_radius"]["15.0"], 0),
+    "populasi.nnd_50": angka(summary["populasi"]["nnd"]["50"], 2),
+    "populasi.nnd_800": angka(summary["populasi"]["nnd"]["800"], 2),
+    "metrik.vision_radius_2": angka(summary["metrik"]["vision_radius"]["2.0"], 1),
+    "metrik.vision_radius_15": angka(summary["metrik"]["vision_radius"]["15.0"], 1),
+    "metrik.polarisasi_radius_8": angka(summary["metrik"]["polarisasi"]["8.0"]),
     "predator.tertangkap_100": angka(summary["predator"]["tertangkap"]["100"], 1),
     "predator.tertangkap_300": angka(summary["predator"]["tertangkap"]["300"], 1),
     "predator.tertangkap_600": angka(summary["predator"]["tertangkap"]["600"], 1),
 }
 
+for n in (100, 300, 600):
+    tertangkap = summary["predator"]["tertangkap"][str(n)]
+    vals[f"predator.persen_{n}"] = angka(100 * tertangkap / n, 1)
+
+model = (ROOT / "murmuration.nlogo").read_text(encoding="utf-8")
+kode_model = model.split("@#$#@#$#@", 1)[0].rstrip()
+vals["kode_model"] = f"```netlogo\n{kode_model}\n```"
 
 verif_path = ROOT / "out" / "verify-summary.json"
 if verif_path.exists():
-    baris = json.loads(verif_path.read_text())
+    baris = json.loads(verif_path.read_text(encoding="utf-8"))
     tabel = "| Uji | Hasil | Keterangan |\n|---|---|---|\n" + "\n".join(
         f"| {b['uji']} | {'lulus' if b['lulus'] else 'gagal'} | {b['pesan']} |"
         for b in baris)
@@ -86,19 +93,19 @@ def ganti(m):
     return vals[kunci]
 
 
-teks = TMPL.read_text()
+teks = TMPL.read_text(encoding="utf-8")
 teks = re.sub(r"\{\{([a-zA-Z0-9_.]+)\}\}", ganti, teks)
-MD.write_text(teks)
+MD.write_text(teks, encoding="utf-8", newline="\n")
 print("markdown:", MD)
 
 subprocess.run([
-    "pandoc", MD.name, "-o", "laporan.pdf",
+    os.environ.get("PANDOC", "pandoc"), MD.name, "-o", "laporan.pdf",
     "--pdf-engine=xelatex",
     "--template=default-template.tex",
     "-V", "geometry:margin=2.5cm",
     "-V", "papersize=a4",
-    "-V", "mainfont=Helvetica Neue",
-    "-V", "monofont=Menlo",
+    "-V", "mainfont=TeX Gyre Heros",
+    "--listings",
     "-V", "fontsize=11pt",
     "-V", "linestretch=1.15",
     "-V", "colorlinks=true",
@@ -110,5 +117,15 @@ subprocess.run([
 ], check=True, cwd=REPORT)
 print("pdf:", REPORT / "laporan.pdf")
 
-subprocess.run(["pandoc", MD.name, "-o", "laporan.docx"], check=True, cwd=REPORT)
+metadata, separator, isi = teks.partition("\n---\n")
+sampul_docx = """![](logo-itb.png){width=6cm}
+
+```{=openxml}
+<w:p><w:r><w:br w:type="page"/></w:r></w:p>
+```
+"""
+subprocess.run([
+    os.environ.get("PANDOC", "pandoc"), "-f", "markdown", "-o", "laporan.docx"
+], input=f"{metadata}{separator}\n{sampul_docx}{isi}",
+   encoding="utf-8", check=True, cwd=REPORT)
 print("docx:", REPORT / "laporan.docx")
